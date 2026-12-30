@@ -569,3 +569,6 @@ header .site-brand{display:inline-flex;gap:10px;align-items:center;min-width:0;f
 .report-home{display:inline-block;color:#174b60;background:#e6eff2;font:inherit;font-weight:650;border-radius:9px;text-decoration:none;padding:10px 14px;white-space:nowrap}
 @media(max-width:540px){header .site-brand{gap:6px}.site-brand .site-wordmark{font-size:1rem}.site-wordmark small{display:block}.round-status .round-home{font-size:11px;padding:4px 6px}.round-status .game-nav{gap:3px}.round-status .connection-status{display:none}}
 @media print{.round-home,.site-brand .home-label,.report-home{display:none!important}}
+
+/* V0.2.1 projected plane names may wrap. */
+.game-shell .sketch-panel-heading .sheet-zoom{white-space:normal;text-align:left}

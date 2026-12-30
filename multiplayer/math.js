@@ -11,7 +11,7 @@ function math(t,print=false){
  return '<math aria-label="'+esc(t)+'"><mrow>'+[...t.matchAll(/[A-Za-z]+|[−-]?\d+(?:\.\d+)?|[^\s]/g)].map(([x])=>{const k=/^[A-Za-z]+$/.test(x)?'mi':/^[−-]?\d/.test(x)?'mn':'mo';return '<'+k+'>'+esc(x.replace(/^-/,'−'))+'</'+k+'>'}).join('')+'</mrow></math>';
 }
 export function mathText(t,print=false){
- const rx=/(?<![A-Za-z])(?:[xyz](?:\s*[+−-]\s*[xyz])?\s*=\s*(?:[xyz]|[−-]?\d+)|\(\s*(?:[xyz]|[−-]?\d+(?:\.\d+)?)\s*,\s*(?:[xyz]|[−-]?\d+(?:\.\d+)?)(?:\s*,\s*(?:[xyz]|[−-]?\d+(?:\.\d+)?))?\s*\)|xy|xz|yz|[xyz])(?![A-Za-z])/g;
+ const rx=/(?<![A-Za-z])(?:[xyz](?:\s*[+−-]\s*[xyz])?\s*=\s*(?:[xyz]|[−-]?\d+)|\(\s*(?:[xyz]|[−-]?\d+(?:\.\d+)?)\s*,\s*(?:[xyz]|[−-]?\d+(?:\.\d+)?)(?:\s*,\s*(?:[xyz]|[−-]?\d+(?:\.\d+)?))?\s*\)|xy|xz|yz|zx|[xyz])(?![A-Za-z])/g;
  let out='',i=0;for(const m of String(t??'').matchAll(rx)){out+=esc(String(t).slice(i,m.index))+math(m[0],print);i=m.index+m[0].length}return out+esc(String(t??'').slice(i));
 }
 export const printMathText=t=>mathText(t,true);

@@ -9,7 +9,7 @@ export function currentRanks(groups=[]){
 }
 function ranksHTML(rows,room,total,display){
  if(!rows.length)return '<p class="muted">尚無'+(total?'完整場次':'已完成小組')+'的分數。</p>';
- const ranked=display?rows.slice(0,6):rows;
+ const ranked=display?rows.filter(s=>s.rank<=6):rows;
  return '<table class="rank-table"><thead><tr><th>名次</th><th>玩家</th><th>'+ (total?'完成場數':'組別')+'</th><th>'+ (total?'累計分':'本場分')+'</th></tr></thead><tbody>'+ranked.map(s=>'<tr><td><span class="rank-num">'+s.rank+'</span></td><td>'+esc(name(room,s.alias))+'</td><td>'+(total?s.matches:'第 '+s.group+' 組')+'</td><td><b>'+fmt(total?s.total:s.normalized)+'</b></td></tr>').join('')+'</tbody></table>';
 }
 export function dashboardHTML(data,room,{display=false}={}){
@@ -25,7 +25,7 @@ export function dashboardHTML(data,room,{display=false}={}){
 export function rankingCSV(data,room){
  const history=data.completed||[];
  const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const fields=['名次','匿名代號','完成場數','累計分',...history.flatMap(m=>['第'+m.matchNo+'場組別','主持原始分','偵探原始分','第'+m.matchNo+'場百分制'])];
- const rows=(data.totals||[]).map(t=>[t.rank,name(room,t.alias),t.matches,t.total,...history.flatMap(m=>{const s=m.scores.find(s=>s.alias===t.alias);return s?[s.group,s.host,s.detective,s.normalized]:['','','','']})]);
+ const fields=['名次','匿名代號','完成場數','累計分',...history.flatMap(m=>['第'+m.matchNo+'場組別','主持原始分','偵探原始分（扣分後）','選題逾時扣分','第'+m.matchNo+'場百分制'])];
+ const rows=(data.totals||[]).map(t=>[t.rank,name(room,t.alias),t.matches,t.total,...history.flatMap(m=>{const s=m.scores.find(s=>s.alias===t.alias);return s?[s.group,s.host,s.detective,s.askPenalty??0,s.normalized]:['','','','','']})]);
  return '\uFEFF'+[fields,...rows].map(r=>r.map(quote).join(',')).join('\r\n');
 }

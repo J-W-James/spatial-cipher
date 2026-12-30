@@ -30,10 +30,10 @@ function sketchTools(){
 }
 function sketchPanel(v,focused=false){
  const b=sketch[v],pending=b.pending,hasDrawing=!!pending||b.items.length>0;
- const heading=DRAFT_VIEWS[v]+(v==='space'?'':' <span class="axis-label">'+mathText(v)+'</span>');
+ const heading=mathText(DRAFT_VIEWS[v]);
  return '<section class="sketch-panel" data-sheet="'+v+'"><div class="sketch-panel-heading"><h3>'+(focused?heading:'<button type="button" class="sheet-zoom" data-a="zoom-sheet-'+v+'" aria-label="放大'+DRAFT_VIEWS[v]+'" title="放大'+DRAFT_VIEWS[v]+'">'+heading+' <span aria-hidden="true">⤢</span></button>')+'</h3><div class="row">'+btn('sketchundo-'+v,'復原',!hasDrawing,'secondary sketch-undo')+btn('sketchclear-'+v,'清空',!hasDrawing,'secondary sketch-clear')+'</div></div>'+draftCanvas(v,b,pen)+'<small class="sketch-status" role="status">'+(pending?'已選第一點，再點一點':'已畫 '+b.items.length+' 筆')+'</small></section>';
 }
-const sketchPlanes=()=>'<div class="sketch-panels three-views" aria-label="三視圖手繪草稿">'+['xy','xz','yz'].map(v=>sketchPanel(v)).join('')+'</div>';
+const sketchPlanes=()=>'<div class="sketch-panels three-views" aria-label="三個坐標平面投影手繪草稿">'+['xy','yz','xz'].map(v=>sketchPanel(v)).join('')+'</div>';
 function detectiveSketch(){
  return '<section class="inline-sketch detective-scratch" id="detective-scratch" aria-label="手繪草稿">'+sketchTools()+'<div class="detective-drafts">'+sketchPanel('space')+sketchPlanes()+'</div><a class="scratch-jump" href="#detective-cards">↑ 返回圖卡</a></section>';
 }
@@ -58,11 +58,11 @@ function neighboringCard(step){
 function focusedWorkspace(isHost,eqNote){
  const ws=isHost?'host-board host-workspace':'board-area detective-workspace';
  const sheet=focusMode?.startsWith('sheet:')?focusMode.slice(6):null;
- const heading=sheet?DRAFT_VIEWS[sheet]:isHost?'秘密資料':'圖卡 '+code(selected);
+ const heading=sheet?mathText(DRAFT_VIEWS[sheet]):isHost?'秘密資料':'圖卡 '+code(selected);
  const jump=(key,label)=>'<button type="button" class="segment'+(key===focusMode?' is-on':'')+'" data-a="'+(key==='secret'?'zoom-secret':key==='card'?'zoom-open':'zoom-sheet-'+key.slice(6))+'" aria-pressed="'+(key===focusMode)+'">'+label+'</button>';
- const available=['xy','xz','yz'];
+ const available=['xy','yz','xz'];
  if(!isHost||rep!=='image')available.unshift('space');
- const tabs=(!isHost&&selected===null?'':jump(isHost?'secret':'card',isHost?'秘密資料':'選取圖卡'))+available.map(v=>jump('sheet:'+v,DRAFT_VIEWS[v])).join('');
+ const tabs=(!isHost&&selected===null?'':jump(isHost?'secret':'card',isHost?'秘密資料':'選取圖卡'))+available.map(v=>jump('sheet:'+v,mathText(DRAFT_VIEWS[v]))).join('');
  let nav='',body='';
  if(sheet){
   nav=sketchTools();

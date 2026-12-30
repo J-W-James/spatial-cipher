@@ -1,6 +1,6 @@
 import {drawSoloCard,cardProject} from './cards.js';
 // Four independent scratch pads. Never derive a planar drawing from a space drawing.
-export const DRAFT_VIEWS={space:'空間格網',xy:'俯視圖',xz:'正視圖',yz:'側視圖'};
+export const DRAFT_VIEWS={space:'空間格網',xy:'投影到 xy 平面',xz:'投影到 zx 平面',yz:'投影到 yz 平面'};
 export const freshDraft=()=>Object.fromEntries(Object.keys(DRAFT_VIEWS).map(v=>[v,{items:[],pending:null}]));
 const axes={xy:['x','y'],xz:['x','z'],yz:['y','z']};
 const color=pen=>pen?'#2563ce':'#dc3b44';
