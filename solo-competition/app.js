@@ -13,6 +13,7 @@ const reason={solved:'成功解密',computer_solved:'電腦已解密',attempts_e
 const outcome={correct:'首次答對',corrected:'修正答對',timeout:'超時公布',help:'求救公布',revealed:'系統公布',computer:'電腦回答'};
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch{return f}};
 let s=read(SKEY,null),records=read(RKEY,[]),selected=null,selectedQ=null,claim='',view=0,rep='image',filter='all',sketch=freshDraft(),sketchTool='line',pen=0,lastAction=0,storageError=false,focusMode=null,normalScroll=0,restoreScroll=null;
+let selectedRole=s?.role==="detective"?"detective":"host";
 function persist(){try{localStorage.setItem(SKEY,JSON.stringify(s));localStorage.setItem(RKEY,JSON.stringify(records))}catch{storageError=true}}
 function archive(){if(s?.done&&!records.some(r=>r.started===s.started)){records.push({started:s.started,role:s.role,scope:s.scope,done:s.done,log:s.log.map(l=>({...l,text:s.qs[l.q].text})),events:s.events,guesses:s.guesses,penalties:s.penalties,boardId:s.boardId,target:s.target,secret:s.cards[s.target].card});persist()}}
 const btn=(a,label,disabled=false,cls='secondary')=>'<button data-a="'+a+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
@@ -22,7 +23,7 @@ function clockHTML(label,id){return '<div class="clock-box"><small>'+label+'</sm
 function updateClocks(){if(!s||s.done)return;let now=Date.now();for(let [id,v] of [['phase-clock',s.deadline],['round-clock',s.roundDeadline]]){let el=document.getElementById(id);if(el&&v){el.textContent=fmtTime((v-now)/1000);el.classList.toggle('urgent',v-now<=5000)}}}
 function send(a,v){if(Date.now()-lastAction<400)return;lastAction=Date.now();move(s,a,v);selectedQ=null;persist();archive();render()}
 function base(){return '<div class="row topbar">'+btn('report','練習紀錄／列印',!records.length)+ (s&&!s.done?btn('end','結束本局'):'')+'</div>'+(storageError?'<p class="error">瀏覽器未能寫入紀錄，請勿關閉頁面。</p>':'')}
-function home(){return '<article class="intro"><h1>Solo 競賽練習</h1><p>在倒數中練習運用空間定義，為課堂連線對戰暖身。這裡不影響原本不限時的學習任務。</p><div class="time-grid">'+[['研究',T.prep+' 秒'],['偵探選題',T.ask+' 秒'],['主持回答',T.answer+' 秒'],['最後猜答',T.guess+' 秒']].map(([a,b])=>'<div><b>'+b+'</b><small>'+a+'</small></div>').join('')+'</div><p>每張秘密圖卡的回合上限 2 分鐘（含最後猜答與揭曉預留時間）。電腦答題即時、不模擬其他同學等待。</p><label for="scope">直線組合</label><select id="scope" class="room-scope">'+Object.entries(scopeName).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select><div class="row">'+btn('host','練習主持人',false,'')+btn('detective','練習偵探',false,'')+'</div><p class="muted">主持人以 10 分起算，答錯、求救或回答超時扣分；偵探兩次猜答，推理聲明符合當時資訊得 10 分，否則 5 分（猜錯 0 分）。單人練習分數不等於連線正式積分。</p></article>'}
+function home(){return '<article class="intro"><h1>Solo 競賽練習</h1><p>在倒數中練習運用空間定義，為課堂連線對戰暖身。這裡不影響原本不限時的學習任務。</p><div class="time-grid">'+[['研究',T.prep+' 秒'],['偵探選題',T.ask+' 秒'],['主持回答',T.answer+' 秒'],['最後猜答',T.guess+' 秒']].map(([a,b])=>'<div><b>'+b+'</b><small>'+a+'</small></div>').join('')+'</div><p>每張秘密圖卡的回合上限 2 分鐘（含最後猜答與揭曉預留時間）。電腦答題即時、不模擬其他同學等待。</p><div class="role-picker" role="group" aria-labelledby="role-label"><span id="role-label">練習角色</span>'+[['host','主持人'],['detective','偵探']].map(([k,v])=>'<label><input type="radio" name="practice-role" data-role-choice="'+k+'" value="'+k+'" '+(selectedRole===k?'checked':'')+'>'+v+'</label>').join('')+'</div><div class="scope-label" id="scope-label">選擇直線組合，直接開始</div><div class="scope-options" role="group" aria-labelledby="scope-label">'+Object.entries(scopeName).map(([k,v])=>'<button type="button" class="scope-choice" data-a="scope-'+k+'">'+v+'</button>').join('')+'</div><p class="muted">主持人以 10 分起算，答錯、求救或回答超時扣分；偵探兩次猜答，推理聲明符合當時資訊得 10 分，否則 5 分（猜錯 0 分）。單人練習分數不等於連線正式積分。</p></article>'}
 function logHTML(){return '<section class="clues"><h3>已知問答 '+s.log.length+' / 8</h3>'+s.log.map(l=>'<div class="clue"><p>'+mathText(s.qs[l.q].text)+'</p><b class="'+(l.answer?'yes':'no')+'">'+yes(l.answer)+'</b><small> '+outcome[l.outcome]+'</small></div>').join('')+'</section>'}
 function sketchTools(){
  const toggle=(tool,label)=>'<button type="button" class="segment'+(sketchTool===tool?' is-on':'')+'" data-a="sketch-tool-'+tool+'" aria-pressed="'+(sketchTool===tool)+'">'+label+'</button>';
@@ -103,7 +104,7 @@ function game(){
  }
  return '<div class="game-shell '+(isDone?'result-shell':isHost?'host-shell':'detective-shell')+'">'+(isDone?'<div class="game-top"><div class="game-title"><small>'+scopeName[s.scope]+'</small><h1>'+title+'</h1></div></div>':'')+'<div class="match-layout">'+left+right+'</div></div>';
 }
-function start(role,scope){s=createRound(BANK,scope,role);focusMode=null;normalScroll=0;restoreScroll=0;selected=null;selectedQ=null;claim='';if(role==='detective'&&rep==='points')rep='image';sketch=freshDraft();sketchTool='line';pen=0;filter='all';persist();render()}
+function start(role,scope){selectedRole=role;s=createRound(BANK,scope,role);focusMode=null;normalScroll=0;restoreScroll=0;selected=null;selectedQ=null;claim='';if(role==='detective'&&rep==='points')rep='image';sketch=freshDraft();sketchTool='line';pen=0;filter='all';persist();render()}
 let reportEpoch=0,reportReady=false,reportReturnY=0;
 function closeReport(){
  reportEpoch++;reportReady=false;
@@ -117,7 +118,7 @@ async function report(){
  const name=prompt('輸入學生姓名（僅本次列印）');if(!name?.trim())return;
  const epoch=++reportEpoch;reportReady=false;reportReturnY=window.scrollY||0;
  const el=document.getElementById('print-report');
- el.innerHTML='<div class="report-toolbar"><a class="report-home" href="../" data-home-link>← 首頁</a><button type="button" id="report-close" class="secondary">返回練習</button><span id="report-status" role="status" aria-live="polite">正在準備報告…</span><button type="button" id="report-print" disabled>列印／儲存 PDF</button></div><div class="report-content"><h1>空間解密 Spatial Cipher｜Solo 競賽練習報告</h1><p class="report-person">姓名：'+E(name.trim())+' · 共 '+records.length+' 次完成練習</p>'+records.map((r,i)=>{
+ el.innerHTML='<div class="report-toolbar"><a class="report-home" href="../" data-home-link>← 首頁</a><button type="button" id="report-close" class="secondary">返回練習</button><span class="developer-credit">Designed &amp; Developed by J</span><span id="report-status" role="status" aria-live="polite">正在準備報告…</span><button type="button" id="report-print" disabled>列印／儲存 PDF</button></div><div class="report-content"><h1>空間解密 Spatial Cipher｜Solo 競賽練習報告</h1><p class="report-person">姓名：'+E(name.trim())+' · 共 '+records.length+' 次完成練習</p>'+records.map((r,i)=>{
   const durations=k=>r.events.filter(e=>e.kind===k).map(e=>e.elapsed/1000),avg=k=>{let a=durations(k);return a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1)+' 秒':'—'};
   return '<section class="print-round"><h2>第 '+(i+1)+' 次 · '+scopeName[r.scope]+' · '+(r.role==='host'?'主持人':'偵探')+'</h2><p>'+reason[r.done.reason]+' · '+r.done.score+' 分 · 回合用時 '+fmtTime(r.done.playElapsed/1000)+' · 超時 '+r.events.filter(e=>e.kind.endsWith('_timeout')).length+' 次</p><p>平均選題 '+avg('ask')+' · 平均首次回答 '+avg('answer')+'</p><div class="print-visual"><div class="print-figure">'+drawSoloCard(r.secret,0,true)+'</div>'+relationHTML(r.secret)+'</div><ol>'+r.log.map(l=>'<li>'+printMathText(l.text)+'：'+yes(l.answer)+'（'+outcome[l.outcome]+'）</li>').join('')+'</ol>'+r.guesses.map(g=>'<p>猜答圖卡 '+code(g.card)+' · '+(g.claim==='reason'?'完整推理':'試試運氣')+' · 當時 '+g.count+' 張符合 · '+g.points+' 分</p>').join('')+'</section>';
  }).join('')+'</div>';
@@ -157,8 +158,12 @@ function render(){
   const chosen=menu.querySelector('.chosen');
   if(chosen){const m=menu.getBoundingClientRect(),c=chosen.getBoundingClientRect();if(c.bottom>m.bottom)menu.scrollTop+=c.bottom-m.bottom;if(c.top<m.top)menu.scrollTop-=m.top-c.top}
  }
+ app.querySelectorAll('[data-role-choice]').forEach(b=>b.onchange=()=>{if(b.checked&&(b.value==='host'||b.value==='detective'))selectedRole=b.value});
  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
-  if(a==='host'||a==='detective')start(a,document.getElementById('scope').value);
+  if(a.startsWith('scope-')){
+   const scope=a.slice(6);
+   if(!s&&Object.hasOwn(scopeName,scope))start(selectedRole,scope);
+  }
   else if(a==='report')report();
   else if(a==='reset'||a==='end'){if(a==='end'&&!confirm('結束未完成的本局？不記入完成紀錄。'))return;s=null;persist();render()}
   else if(a==='again')start(s.role,s.scope);

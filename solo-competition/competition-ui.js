@@ -1,6 +1,6 @@
 // Shared visual templates. Both modes use this module; authoritative game state remains separate.
 export function roundStatus({meta,title,nav='',clocks='',notice=''}) {
- return '<div class="game-top round-status"><div class="game-title"><small>'+meta+'</small><h1>'+title+'</h1></div><div class="game-nav"><a class="round-home" href="../" data-home-link aria-label="返回空間解密首頁">← 首頁</a>'+nav+'</div><div class="game-clocks">'+clocks+'</div>'+ (notice?'<div class="round-notice">'+notice+'</div>':'')+'</div>';
+ return '<div class="game-top round-status"><div class="game-title"><small>'+meta+'</small><h1>'+title+'</h1></div><span class="developer-credit">Designed &amp; Developed by J</span><div class="game-nav"><a class="round-home" href="../" data-home-link aria-label="返回空間解密首頁">← 首頁</a>'+nav+'</div><div class="game-clocks">'+clocks+'</div>'+ (notice?'<div class="round-notice">'+notice+'</div>':'')+'</div>';
 }
 // Two visible, mutually exclusive options. Switching representation never resets the camera.
 export function viewControls({view,rep,host=false}) {

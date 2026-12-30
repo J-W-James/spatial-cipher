@@ -572,3 +572,42 @@ header .site-brand{display:inline-flex;gap:10px;align-items:center;min-width:0;f
 
 /* V0.2.1 projected plane names may wrap. */
 .game-shell .sketch-panel-heading .sheet-zoom{white-space:normal;text-align:left}
+
+/* M0.5.3 / Solo V0.2.2 – shared author signature, direct scope selection. */
+.developer-credit{font-size:12px;font-weight:650;letter-spacing:.025em;line-height:1.2;color:#c8dce6;text-align:center;white-space:nowrap}
+body>header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+body>header>.site-brand{justify-self:start}
+body>header>.developer-credit{justify-self:center}
+body>header>small:last-child{justify-self:end;text-align:right}
+@media(max-width:650px){
+ body>header{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
+ body>header>.developer-credit{grid-column:1/-1;grid-row:2;font-size:11px}
+ body>header>small:last-child{grid-column:2;grid-row:1;font-size:11px}
+}
+/* During active rounds the global header is hidden; use the dark status bar instead. */
+.round-status>.developer-credit{display:none}
+.round-active .game-shell .round-status{grid-template-areas:"title nav" "credit credit" "clocks clocks";row-gap:3px}
+.round-active .game-shell .round-status:has(.round-notice){grid-template-areas:"title nav" "credit credit" "clocks clocks" "notice notice"}
+.round-active .round-status>.developer-credit{display:block;grid-area:credit;justify-self:center;font-size:10px;line-height:12px}
+@media(max-width:899px),(max-height:559px),(orientation:portrait){
+ .round-active main{padding-top:106px}
+}
+/* Selector is three always-visible alternatives; the active scope is not a new game until a role is chosen. */
+.scope-label{font-weight:700;margin:14px 0 7px}
+.scope-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.scope-choice{margin:0;min-height:48px;padding:10px 6px;border:1px solid #a5bdc9;background:#eef4f7;color:#244c63;font-size:clamp(13px,1.6vw,17px);line-height:1.25}
+.scope-choice.is-on{background:#137c79;color:#fff;border-color:#116661;box-shadow:inset 0 0 0 1px #116661}
+.scope-choice:not(.is-on):hover{background:#dcebf0}
+.scope-choice:focus-visible{outline:3px solid #329b96;outline-offset:2px}
+.report-toolbar>.developer-credit{color:#38556a;margin-inline:auto}
+@media(max-width:540px){.scope-options{gap:5px}.report-toolbar>.developer-credit{order:2;flex:0 0 100%;font-size:11px}}
+@media print{.developer-credit{display:none!important}}
+
+/* Solo V0.2.3: role is a compact choice, the three scope buttons are the only start actions. */
+.role-picker{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin:15px 0 3px}
+.role-picker>span{font-weight:700;font-size:.95rem}
+.role-picker>label{display:inline-flex;align-items:center;gap:7px;margin:0;font-weight:500;font-size:.95rem;cursor:pointer;min-height:32px}
+.role-picker input[type=radio]{width:17px;height:17px;padding:0;margin:0;accent-color:#137c79;flex:none}
+.role-picker input[type=radio]:focus-visible{outline:2px solid #329b96;outline-offset:3px}
+.intro .scope-choice{color:#fff;background:#137c79;border:1px solid #116661;font-weight:700}
+.intro .scope-choice:not(.is-on):hover{background:#0f6663}

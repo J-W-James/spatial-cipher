@@ -12,11 +12,12 @@ const link = r => root+'?role='+r;
 const E = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stateName = {lobby:'等待入場',running:'對戰進行',paused:'暫停',ended:'已結束'};
 const roomKey='sc-m01-room-'+role;
-let db, room, myself, channels=[], poll, pending=false, connection='連線中', notice='', error='', displayURL='', generation=0;
+let db, room, myself, channels=[], poll, pending=false, tickPending=false, connection='連線中', notice='', error='', displayURL='', generation=0;
 let gameState=null, gameOverview=[], gameSeq=0, gameQueued, roomQueued, clockOffset=0, tickLast=0, scope='basic', timing={...DEFAULT_TIMING}, overviewOffset=0, tournament=null, planned=2, lastMove=0;
 const rpc = async (name,args={}) => {const {data,error}=await db.rpc(name,args);if(error)throw Error(error.message);return data};
 const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=e=>{e.preventDefault();run(fn)}};
-async function run(fn){if(pending)return;pending=true;error='';notice='';try{await fn()}catch(e){error=e.message||String(e)}finally{pending=false;render()}}
+async function run(fn){if(pending){notice='上一個操作尚未完成，請稍候再試。';render();return}pending=true;error='';notice='';try{await fn()}catch(e){error=e.message||String(e)}finally{pending=false;render()}}
+async function backgroundTick(fn){if(tickPending||pending)return;tickPending=true;const g=generation;try{await fn()}catch(e){if(g===generation){error=e.message||String(e);render()}}finally{tickPending=false}}
 function errorHTML(){return (error?'<p class="error" role="alert">'+E(error)+'</p>':'')+(notice?'<p role="status">'+E(notice)+'</p>':'')}
 
 // Local onboarding is a rehearsal, not a scored move. The only live RPC
@@ -84,7 +85,7 @@ function render(){
  const me=roster.find(p=>p.alias_id===myself?.alias_id);
  const localGuide=role==='player'&&room.status==='lobby'&&me?getGuide(room,me):null;
  if(localGuide&&!localGuide.state.complete){renderLobbyGuide(room,me,localGuide);return}
- const nameCard=p=>'<div class="person '+(isReady(p)?'ready':'')+'"><strong>'+E(p.name)+'</strong><br><small>'+E(p.bio)+' · '+(isReady(p)?'已準備':inLobby&&!p.guideRead?'尚未完成示範':'未準備')+'</small></div>';
+ const nameCard=p=>'<div class="person '+(isReady(p)?'ready':'')+'"><strong>'+E(p.name)+'</strong><br><small>'+E(p.bio)+' · '+(isReady(p)?'已準備':inLobby&&!p.guideRead?'尚未完成示範':'未準備')+'</small>'+(role==='teacher'&&inLobby&&!isReady(p)?'<button class="remove-unready secondary" data-alias="'+p.alias_id+'" data-revision="'+room.revision+'">移除</button>':'')+'</div>';
  const rosterHTML=groups.length?'<div class="grid">'+groups.map(g=>'<div class="group"><h3>第 '+g+' 組</h3>'+roster.filter(p=>p.group===g).map(nameCard).join('')+'</div>').join('')+'</div>':'<div class="grid">'+roster.map(nameCard).join('')+'</div>';
  const overview='<article><div class="row"><h1>'+E(room.name)+'</h1><span class="status">'+E(stateName[room.status])+'</span></div><span class="muted">'+E(connection)+'</span><div class="code">'+E(room.code)+'</div><p class="stat">'+roster.length+' / '+room.capacity+' 人入場 · '+ready+' 人準備</p><div class="progress"><div style="width:'+100*ready/room.capacity+'%"></div></div>'+errorHTML()+'</article>';
  if(role==='teacher'){
@@ -101,6 +102,7 @@ function render(){
   const plans=document.querySelector('#planned');if(plans)plans.onchange=()=>{planned=Number(plans.value);const hint=document.getElementById('match-max');if(hint)hint.textContent=timingHint(timing,planned)};
   document.querySelectorAll('[data-time]').forEach(x=>x.oninput=()=>{timing[x.dataset.time]=Number(x.value);const hint=document.getElementById('match-max');if(hint)hint.textContent=timingHint(timing,first?planned:room.match_limit)});
   document.querySelectorAll('.control').forEach(b=>b.onclick=()=>{const p_action=b.dataset.action;if(p_action==='end'&&!confirm(tournament?.allFinished?'結算並結束此次賽事？':'確定提前結束？未完成的場次不計入累計分。'))return;run(async()=>{if(p_action==='start'){if(!validTiming(timing))throw Error('時間設定不合法');await rpc('sc_mp_start_match_v05',{p_room:room.id,p_expected_match:room.match_no,p_matches:first?planned:room.match_limit,p_scope:scope,p_ask:timing.ask,p_answer:timing.answer,p_reveal:timing.reveal})}else{await rpc('sc_mp_control_v03',{p_room:room.id,p_match:room.match_no,p_action})}await refresh();await refreshGame()})});
+  document.querySelectorAll('.remove-unready').forEach(b=>b.onclick=()=>{const p_alias=Number(b.dataset.alias),p_revision=Number(b.dataset.revision),name=roster.find(x=>x.alias_id===p_alias)?.name;if(!confirm('移除尚未準備的 '+name+'？她可以在鎖房前重新入場。'))return;run(async()=>{await rpc('sc_mp_remove_unready_v055',{p_room:room.id,p_alias,p_revision});await refresh()})});
   document.querySelectorAll('[data-ceremony]').forEach(b=>b.onclick=()=>run(async()=>{await rpc('sc_mp_ceremony_control',{p_room:room.id,p_match:room.match_no,p_action:b.dataset.ceremony});await refresh();await refreshGame()}));
   bind('project',async()=>{let token=await rpc('sc_display_token',{p_room:room.id});displayURL=new URL(link('display')+'#token='+encodeURIComponent(token),location.href).href});
   bind('copy',async()=>{await navigator.clipboard.writeText(displayURL);notice='已複製'});
@@ -120,7 +122,7 @@ async function loadRooms(){myself.rooms=await rpc('sc_my_rooms')}
 function detach(){generation++;gameSeq++;clearTimeout(gameQueued);clearTimeout(roomQueued);gameState=null;gameOverview=[];tournament=null;lastMove=0;for(const c of channels)db.removeChannel(c);channels=[];clearInterval(poll);room=null;displayURL='';localStorage.removeItem(roomKey);connection='連線中'}
 async function fetchRoom(id){const {data,error}=await db.from('sc_rooms').select('*').eq('id',id).single();if(error)throw Error(error.message);return data}
 function adoptRoom(next){if(room&&next.match_no!==room.match_no){gameSeq++;gameState=null;gameOverview=[];tournament=null;lastMove=0}room=next}
-async function refresh(){if(!room)return;const id=room.id,g=generation;const next=await fetchRoom(id);if(g===generation&&room?.id===id&&next.revision>=room.revision){adoptRoom(next);render();queueGame()}}
+async function refresh(){if(!room)return;const id=room.id,g=generation;let next;try{next=await fetchRoom(id)}catch(e){if(role==='player'&&g===generation&&room?.id===id){const m=await rpc('sc_my_membership',{p_room:id});if(g===generation&&room?.id===id&&!m){const k=guideStorageKey(id,myself.alias_id);guideSessions.delete(k);try{localStorage.removeItem(k)}catch{}detach();myself=null;error='老師已將你移出入場名單。若尚未開賽，可重新輸入房號加入。';render();return}}throw e}if(g===generation&&room?.id===id&&next.revision>=room.revision){adoptRoom(next);render();queueGame()}}
 async function attach(id){
  const m=await rpc('sc_my_membership',{p_room:id});if(m?.role!==role)throw Error('此身分沒有房間權限');
  const snapshot=await fetchRoom(id);
@@ -152,11 +154,14 @@ async function refreshGame(){
  render()
 }
 function sendMove(a,opt={}){
- if(!gameState||pending||gameState.matchNo!==room.match_no)return;
+ if(!gameState||gameState.matchNo!==room.match_no)return;
+ if(pending){if(a!=='tick'){notice='上一個操作尚未完成，請稍候再送出。';render()}return;}
  if(a!=='tick'&&Date.now()-lastMove<400)return;
  if(a!=='tick')lastMove=Date.now();
  const p_match=gameState.matchNo,p_round=gameState.round,p_step=gameState.step,p_room=room.id;
- run(async()=>{try{await rpc('sc_mp_action_v03',{p_room,p_match,p_action:a,p_round,p_step,...opt})}finally{await refreshGame()}})
+ const exec=async()=>{try{return a==='guess'?await rpc('sc_mp_guess_v055',{p_room,p_match,p_round,p_step,p_choice:opt.p_choice,p_claim:opt.p_claim}):await rpc('sc_mp_action_v03',{p_room,p_match,p_action:a,p_round,p_step,...opt})}finally{await refreshGame()}};
+ if(a==='tick'){backgroundTick(exec);return}
+ run(async()=>{const accepted=await exec();if(a==='guess'&&accepted===false)notice='這次猜答未被記錄（可能已逾時或換回合），未扣除猜答機會。'})
 }
 function updateClock(){
  if(!room)return;
@@ -167,8 +172,8 @@ function updateClock(){
    const el=document.querySelector('[data-group-clock="'+g.group+'"]');
    if(el)el.textContent=g.phase==='match_end'?'完成':room.status==='paused'?'暫停':g.deadline?fmtTime((Date.parse(g.deadline)-now)/1000):'—';
   }
-  if(role==='teacher'&&room.status==='running'&&!pending&&Date.now()-tickLast>1500&&gameOverview.some(g=>g.deadline&&Date.parse(g.deadline)<=now)){
-   tickLast=Date.now();run(async()=>{await rpc('sc_mp_tick_room',{p_room:room.id});await refreshGame()});
+  if(role==='teacher'&&room.status==='running'&&!pending&&!tickPending&&Date.now()-tickLast>1500&&gameOverview.some(g=>g.deadline&&Date.parse(g.deadline)<=now)){
+   tickLast=Date.now();backgroundTick(async()=>{await rpc('sc_mp_tick_room',{p_room:room.id});await refreshGame()});
   }return
  }
  if(!gameState||!gameState.deadline)return;
@@ -177,7 +182,7 @@ function updateClock(){
  const roundRemain=gameState.roundDeadline?Math.max(0,Math.ceil((Date.parse(gameState.roundDeadline)-now)/1000)):null;
  for(const el of document.querySelectorAll('[data-phase-clock]')){el.textContent=room.status==='paused'?'暫停':fmtTime(remain);el.classList.toggle('urgent',room.status!=='paused'&&remain<=5)}
  for(const el of document.querySelectorAll('[data-round-clock]')){el.textContent=roundRemain===null?'—':fmtTime(roundRemain);el.classList.toggle('urgent',room.status!=='paused'&&roundRemain!==null&&roundRemain<=5)}
- if(remain===0&&room?.status==='running'&&!pending&&Date.now()-tickLast>1500){tickLast=Date.now();sendMove('tick')}
+ if(remain===0&&room?.status==='running'&&!pending&&!tickPending&&Date.now()-tickLast>1500){tickLast=Date.now();sendMove('tick')}
 }
 setInterval(updateClock,250);
 async function init(){

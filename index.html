@@ -45,10 +45,16 @@ main{flex:1 0 auto;width:100%;max-width:1280px;margin:0 auto;padding:22px 24px 1
 .site-credit strong{display:block;color:#2e4f63;font-size:14px;font-weight:700}
 @media(min-width:761px) and (max-width:1000px){main{padding:18px 16px}.modes{gap:11px}.content{padding:14px}.name-row h2{font-size:1.3rem}.visual{height:164px;padding:8px}.mini-board{height:148px}.network{gap:6px}.timer-demo{padding:10px}.demo-time{font-size:29px}.content p{font-size:.93rem}.content .details{font-size:.85rem}}
 @media(max-width:760px){.hero{padding:16px 18px}.hero-inner{display:block}.wordmark{gap:4px 9px}.hero p{margin-top:6px}.modes{grid-template-columns:1fr;gap:16px}main{padding:16px 16px 20px}.visual{height:174px}.mini-board{height:150px}.content{padding:18px}.device-tip{margin-top:16px}.site-credit{font-size:12px}}
+
+/* Consistent signature in the dark title bar. */
+.hero-inner{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:18px;align-items:center}
+.hero-inner .developer-credit{justify-self:center;color:#c8dce6;font-size:12px;font-weight:650;white-space:nowrap}
+.hero-inner p{justify-self:end;text-align:right}
+@media(max-width:920px){.hero-inner{grid-template-columns:1fr;row-gap:6px}.hero-inner .developer-credit{justify-self:center;grid-row:3}.hero-inner p{justify-self:start;text-align:left}}
 </style>
 </head>
 <body>
-<header class="hero"><div class="hero-inner"><h1 class="wordmark">空間解密<span class="english">Spatial Cipher</span></h1><p>每一道提問，都是解開空間秘密的線索。</p></div></header>
+<header class="hero"><div class="hero-inner"><h1 class="wordmark">空間解密<span class="english">Spatial Cipher</span></h1><span class="developer-credit">Designed &amp; Developed by J</span><p>每一道提問，都是解開空間秘密的線索。</p></div></header>
 <main>
 <section class="modes" aria-label="選擇遊戲模式">
 <article class="mode">
