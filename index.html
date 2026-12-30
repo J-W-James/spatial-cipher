@@ -51,6 +51,15 @@ main{flex:1 0 auto;width:100%;max-width:1280px;margin:0 auto;padding:22px 24px 1
 .hero-inner .developer-credit{justify-self:center;color:#c8dce6;font-size:12px;font-weight:650;white-space:nowrap}
 .hero-inner p{justify-self:end;text-align:right}
 @media(max-width:920px){.hero-inner{grid-template-columns:1fr;row-gap:6px}.hero-inner .developer-credit{justify-self:center;grid-row:3}.hero-inner p{justify-self:start;text-align:left}}
+/* Compact the clock illustration at every landing breakpoint. */
+.visual-competition{min-height:0;overflow:hidden;padding:8px}
+.timer-demo{box-sizing:border-box;padding:8px 12px;width:min(100%,256px);min-width:0}
+.demo-head{font-size:12px;line-height:1.2}
+.demo-time{font-size:30px;line-height:1;margin:4px 0}
+.demo-bar{height:5px}
+.demo-question{font-size:14px;line-height:1.25;margin:7px 0 5px}
+.demo-options span{font-size:13px;line-height:1.2;padding:4px}
+.content .teacher-access{font-size:13px;line-height:1.5;margin:-4px 0 14px;color:#516d81}
 </style>
 </head>
 <body>
@@ -62,12 +71,12 @@ main{flex:1 0 auto;width:100%;max-width:1280px;margin:0 auto;padding:22px 24px 1
 <div class="content"><div class="name-row"><h2>單人練習</h2><span class="mode-en">Solo</span></div><p>跟電腦交手，從主持人到偵探，練習判讀空間直線與投影。</p><ul class="details"><li>依需求逐步挑戰六關學習任務</li><li>反覆練習，保留最佳成績</li><li>有有效練習紀錄即可匯出學習報告</li></ul><a class="action action-primary" href="./solo/">開始練習 <span aria-hidden="true">→</span></a></div>
 </article>
 <article class="mode">
-<div class="visual visual-competition" aria-hidden="true"><div class="timer-demo"><div class="demo-head"><span>偵探選題時間</span><span>計時練習</span></div><div class="demo-time">00:20</div><div class="demo-bar"><span></span></div><div class="demo-question">兩條直線是否共平面？</div><div class="demo-options"><span>是</span><span>否</span></div></div></div>
-<div class="content"><div class="name-row"><h2>競賽練習</h2><span class="mode-en">Solo Competition</span></div><p>與電腦進行限時對戰，為課堂比賽做好準備。</p><ul class="details"><li>主持人限時回答、偵探限時選題</li><li>熟悉正式競賽的操作介面</li><li>練習後可列印個人紀錄</li></ul><a class="action action-primary" href="./solo-competition/">開始計時練習 <span aria-hidden="true">→</span></a></div>
+<div class="visual visual-competition" aria-hidden="true"><div class="timer-demo"><div class="demo-head"><span>主持人回答時間</span><span>計時練習</span></div><div class="demo-time">00:12</div><div class="demo-bar"><span></span></div><div class="demo-question">兩條直線是否共平面？</div><div class="demo-options"><span>是</span><span>否</span></div></div></div>
+<div class="content"><div class="name-row"><h2>競賽練習</h2><span class="mode-en">Solo Competition</span></div><p>與電腦進行限時對戰，為課堂比賽做好準備。</p><ul class="details"><li>依序練習主持人與偵探</li><li>熟悉正式競賽的操作介面</li><li>練習後可列印個人紀錄</li></ul><a class="action action-primary" href="./solo-competition/">開始計時練習 <span aria-hidden="true">→</span></a></div>
 </article>
 <article class="mode">
 <div class="visual visual-multi" aria-hidden="true"><div class="network"><div class="host">主持人</div><div class="network-line"></div><div class="player"><span class="token">?</span>玩家</div><div class="player"><span class="token">?</span>玩家</div><div class="player"><span class="token">?</span>玩家</div><div class="network-note">輪流提問・共同推理・搶答</div></div></div>
-<div class="content"><div class="name-row"><h2>連線對戰</h2><span class="mode-en">Multiplayer</span><span class="status">封測</span></div><p>加入課堂房間，以匿名代號與同學一起解密，在推理中展開競賽。</p><ul class="details"><li>同一房號入場、每場隨機分組</li><li>輪流主持及限次搶答</li><li>即時計分與跨場累計排名</li></ul><a class="action action-primary" href="./multiplayer/">輸入房號 <span aria-hidden="true">→</span></a><a class="teacher-link" href="./multiplayer/?role=teacher">教師賽事管理入口</a></div>
+<div class="content"><div class="name-row"><h2>連線對戰</h2><span class="mode-en">Multiplayer</span></div><p>加入課堂房間，以匿名代號與同學一起解密，在推理中展開競賽。</p><ul class="details"><li>同一房號入場、每場隨機分組</li><li>輪流主持及限次搶答</li><li>即時計分與跨場累計排名</li></ul><p class="teacher-access">教師如欲辦理班級賽事，請聯絡 J 申請教師賽事管理帳號。</p><a class="action action-primary" href="./multiplayer/">輸入房號 <span aria-hidden="true">→</span></a></div>
 </article>
 </section>
 <p class="device-tip">建議使用電腦或橫向平板。單人練習請固定使用同一台裝置與瀏覽器，保留學習紀錄。</p>

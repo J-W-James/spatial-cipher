@@ -60,7 +60,7 @@ function render(){
  document.body.classList.toggle('round-active',!!(role==='player'&&room&&gameState&&room.status!=='ended'&&!['aborted','match_end','round_end'].includes(gameState.phase)));
  if(!room){
   if(role==='teacher'){
-   if(!myself){app.innerHTML='<article><h1>教師賽事管理</h1><p>使用已授權的教師帳號登入。</p>'+errorHTML()+'<form id="login"><label for="email">電子郵件</label><input id="email" type="email" autocomplete="username" required><label for="password">密碼</label><input id="password" type="password" autocomplete="current-password" required><button>登入</button></form><a href="'+link('player')+'">返回學生入口</a></article>';
+   if(!myself){app.innerHTML='<article><h1>教師賽事管理</h1><p>使用已授權的教師帳號登入。<br>如欲在班級舉辦賽事，請聯絡 J 申請教師賽事管理帳號。</p>'+errorHTML()+'<form id="login"><label for="email">電子郵件</label><input id="email" type="email" autocomplete="username" required><label for="password">密碼</label><input id="password" type="password" autocomplete="current-password" required><button>登入</button></form><a href="'+link('player')+'">返回學生入口</a></article>';
     document.querySelector('#login').onsubmit=e=>{e.preventDefault();const email=e.target.elements.namedItem("email").value,password=e.target.elements.namedItem("password").value;run(async()=>{const r=await db.auth.signInWithPassword({email,password});if(r.error)throw Error(r.error.message);myself=r.data.user;await loadRooms()})};
    }else{
     app.innerHTML='<div class="layout"><article><h1>建立教室</h1>'+errorHTML()+'<form id="create"><label for="name">班級名稱</label><input id="name" value="課堂同步測試" maxlength="80" required><label for="capacity">最多入場人數</label><input id="capacity" type="number" min="4" max="36" value="30" required><button>開房</button></form><button id="logout" class="secondary">登出教師帳號</button></article><article><h2>我的房間</h2>'+((myself.rooms||[]).map(r=>'<div class="row"><button class="secondary openRoom" data-id="'+E(r.id)+'">'+E(r.name)+' · '+E(r.code)+'</button><span>'+E(stateName[r.status])+'</span></div>').join('')||'<p class="muted">尚未開房</p>')+'</article></div>';
@@ -69,7 +69,7 @@ function render(){
     bind('logout',async()=>{await db.auth.signOut();myself=null});
    }
   }else if(role==='player'){
-   app.innerHTML='<article><h1>加入空間解密</h1><p>輸入老師給你的六位數房號，系統會分配一個匿名代號。</p>'+errorHTML()+'<form id="join"><label for="code">房號</label><input id="code" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="000000" required><button>加入教室</button></form><a href="'+link('teacher')+'">教師管理入口</a></article>';
+   app.innerHTML='<article><h1>加入空間解密</h1><p>輸入老師給你的六位數房號，系統會分配一個匿名代號。</p>'+errorHTML()+'<form id="join"><label for="code">房號</label><input id="code" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="000000" required><button>加入教室</button></form><a href="'+link('teacher')+'">教師賽事管理入口</a><p class="muted teacher-access">教師如欲辦理班級賽事，請聯絡 J 申請教師賽事管理帳號。</p></article>';
    document.querySelector('#join').onsubmit=e=>{e.preventDefault();let p_code=e.target.elements.namedItem("code").value.trim();run(async()=>{await anon();await attach(await rpc('sc_join_player',{p_code}))})};
   }else app.innerHTML='<article><h1>教室轉播</h1>'+errorHTML()+'<p>請使用教師管理頁提供的專用轉播連結。</p></article>';
   return;

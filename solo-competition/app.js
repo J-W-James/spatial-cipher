@@ -1,7 +1,8 @@
-import {roundStatus,boardTools,viewControls,hostBoard,boardArea,prepQuestions,questionMenu,askPanel,guessPanel,hostMetrics,hostQuestion,resultFigure} from './competition-ui.js';
+import {roundStatus,boardTools,viewControls,hostBoard,boardArea,askPanel,guessPanel,hostMetrics,hostQuestion,resultFigure} from './competition-ui.js';
+import {turnBanner,questionSections} from './two-pass-ui.js';
 import {BANK} from './board-bank.js';
 import {DEFAULT_TIMING as T,fmtTime} from './timing.js';
-import {createRound,candidates,tick,move,mark,undo} from './engine.js';
+import {createRound,canGuess,tick,move,mark,undo} from './engine.js';
 import {esc as E,mathText,printMathText,eq,twoPoints} from './math.js';
 import {drawSoloCard} from './cards.js';
 import {DRAFT_VIEWS,freshDraft,draftCanvas,draftClick} from './draft.js';
@@ -10,10 +11,11 @@ const SKEY='spatial-cipher-timed-solo-v01',RKEY=SKEY+'-records';
 const app=document.querySelector('#app'),scopeName={basic:'基本 × 基本',mixed:'基本 × 進階',advanced:'進階 × 進階'};
 const code=i=>String(i+1).padStart(2,'0'),yes=v=>v?'是':'否';
 const reason={solved:'成功解密',computer_solved:'電腦已解密',attempts_exhausted:'猜答機會用完',time_limit:'時間到'};
-const outcome={correct:'首次答對',corrected:'修正答對',timeout:'超時公布',help:'求救公布',revealed:'系統公布',computer:'電腦回答'};
+const outcome={correct:'首次答對',corrected:'修正答對',timeout:'超時公布',help:'求救公布',revealed:'系統公布',computer:'電腦回答',auto:'選題逾時・系統代選 −1 分'};
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch{return f}};
 let s=read(SKEY,null),records=read(RKEY,[]),selected=null,selectedQ=null,claim='',view=0,rep='image',filter='all',sketch=freshDraft(),sketchTool='line',pen=0,lastAction=0,storageError=false,focusMode=null,normalScroll=0,restoreScroll=null;
-let selectedRole=s?.role==="detective"?"detective":"host";
+let upgradeNotice='';
+if(s&&!s.done&&s.version!==2){s=null;upgradeNotice='本次更新了計時規則，舊版尚未完成的回合需重新開始；已完成紀錄仍保留。';persist()}
 function persist(){try{localStorage.setItem(SKEY,JSON.stringify(s));localStorage.setItem(RKEY,JSON.stringify(records))}catch{storageError=true}}
 function archive(){if(s?.done&&!records.some(r=>r.started===s.started)){records.push({started:s.started,role:s.role,scope:s.scope,done:s.done,log:s.log.map(l=>({...l,text:s.qs[l.q].text})),events:s.events,guesses:s.guesses,penalties:s.penalties,boardId:s.boardId,target:s.target,secret:s.cards[s.target].card});persist()}}
 const btn=(a,label,disabled=false,cls='secondary')=>'<button data-a="'+a+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
@@ -23,7 +25,7 @@ function clockHTML(label,id){return '<div class="clock-box"><small>'+label+'</sm
 function updateClocks(){if(!s||s.done)return;let now=Date.now();for(let [id,v] of [['phase-clock',s.deadline],['round-clock',s.roundDeadline]]){let el=document.getElementById(id);if(el&&v){el.textContent=fmtTime((v-now)/1000);el.classList.toggle('urgent',v-now<=5000)}}}
 function send(a,v){if(Date.now()-lastAction<400)return;lastAction=Date.now();move(s,a,v);selectedQ=null;persist();archive();render()}
 function base(){return '<div class="row topbar">'+btn('report','練習紀錄／列印',!records.length)+ (s&&!s.done?btn('end','結束本局'):'')+'</div>'+(storageError?'<p class="error">瀏覽器未能寫入紀錄，請勿關閉頁面。</p>':'')}
-function home(){return '<article class="intro"><h1>Solo 競賽練習</h1><p>在倒數中練習運用空間定義，為課堂連線對戰暖身。這裡不影響原本不限時的學習任務。</p><div class="time-grid">'+[['研究',T.prep+' 秒'],['偵探選題',T.ask+' 秒'],['主持回答',T.answer+' 秒'],['最後猜答',T.guess+' 秒']].map(([a,b])=>'<div><b>'+b+'</b><small>'+a+'</small></div>').join('')+'</div><p>每張秘密圖卡的回合上限 2 分鐘（含最後猜答與揭曉預留時間）。電腦答題即時、不模擬其他同學等待。</p><div class="role-picker" role="group" aria-labelledby="role-label"><span id="role-label">練習角色</span>'+[['host','主持人'],['detective','偵探']].map(([k,v])=>'<label><input type="radio" name="practice-role" data-role-choice="'+k+'" value="'+k+'" '+(selectedRole===k?'checked':'')+'>'+v+'</label>').join('')+'</div><div class="scope-label" id="scope-label">選擇直線組合，直接開始</div><div class="scope-options" role="group" aria-labelledby="scope-label">'+Object.entries(scopeName).map(([k,v])=>'<button type="button" class="scope-choice" data-a="scope-'+k+'">'+v+'</button>').join('')+'</div><p class="muted">主持人以 10 分起算，答錯、求救或回答超時扣分；偵探兩次猜答，推理聲明符合當時資訊得 10 分，否則 5 分（猜錯 0 分）。單人練習分數不等於連線正式積分。</p></article>'}
+function home(){return '<article class="intro"><h1>Solo 競賽練習</h1><p>選擇直線組合，依序練習<strong>主持人 → 偵探</strong>。完成兩種角色才算完成這組競賽練習。</p>'+(upgradeNotice?'<p role="status" class="muted">'+upgradeNotice+'</p>':'')+'<div class="time-grid">'+[['兩輪提問','8 題'],['偵探選題',T.ask+' 秒'],['主持回答',T.answer+' 秒'],['最後推理',T.final+' 秒']].map(([a,b])=>'<div><b>'+b+'</b><small>'+a+'</small></div>').join('')+'</div><p>選題後電腦立即回答；主持人由電腦立即提問。不安排研究時間，兩輪問完再進入最後推理。</p><div class="scope-label" id="scope-label">選擇直線組合，直接開始</div><div class="scope-options" role="group" aria-labelledby="scope-label">'+Object.entries(scopeName).map(([k,v])=>'<button type="button" class="scope-choice" data-a="scope-'+k+'">'+v+'</button>').join('')+'</div><p class="muted">主持人每題限時作答；偵探可先搶答一次，另一次保留給最後推理。選題逾時扣 1 分並由系統代選。練習沿用主持人 10 分起算、偵探 10／5 分，不等於正式連線積分。</p></article>'}
 function logHTML(){return '<section class="clues"><h3>已知問答 '+s.log.length+' / 8</h3>'+s.log.map(l=>'<div class="clue"><p>'+mathText(s.qs[l.q].text)+'</p><b class="'+(l.answer?'yes':'no')+'">'+yes(l.answer)+'</b><small> '+outcome[l.outcome]+'</small></div>').join('')+'</section>'}
 function sketchTools(){
  const toggle=(tool,label)=>'<button type="button" class="segment'+(sketchTool===tool?' is-on':'')+'" data-a="sketch-tool-'+tool+'" aria-pressed="'+(sketchTool===tool)+'">'+label+'</button>';
@@ -38,10 +40,13 @@ const sketchPlanes=()=>'<div class="sketch-panels three-views" aria-label="三�
 function detectiveSketch(){
  return '<section class="inline-sketch detective-scratch" id="detective-scratch" aria-label="手繪草稿">'+sketchTools()+'<div class="detective-drafts">'+sketchPanel('space')+sketchPlanes()+'</div><a class="scratch-jump" href="#detective-cards">↑ 返回圖卡</a></section>';
 }
-function questionList(isFinal=false){
- const answered=new Map(s.log.map(l=>[l.q,l]));
- return questionMenu(s.qs.map((q,i)=>({id:i,code:code(i),text:mathText(q.text),selected:selectedQ===i,answered:answered.has(i),answer:answered.get(i)?.answer,disabled:isFinal})));
+// Convert the local zero-based question IDs to the multiplayer component's
+// one-based IDs; neither the truth table nor card ordering is changed.
+function passState(){
+ const isHost=s.role==='host';
+ return {total:5,questionTurn:s.log.length+1,phase:s.phase==='ask'?'question':s.phase==='final'?'guess':s.phase,alias:1,turn:isHost?2:1,host:isHost?1:2,pending:s.pending===null?null:s.pending+1,pendingBy:2,questions:s.qs,log:s.log.map(l=>({...l,q:l.q+1,by:1,auto:l.outcome==='auto',askPenalty:l.outcome==='auto'?1:0})),timing:{guess:T.final},askTimeoutPenalty:1,windowSubmitters:[]};
 }
+function questionList(isFinal=false){return questionSections(passState(),selectedQ===null?null:selectedQ+1,!isFinal,()=> '你')}
 function latestHostFeedback(){
  const l=s.log.at(-1); if(!l)return '';
  return '<div class="latest-feedback"><span>上一題・'+outcome[l.outcome]+'</span><strong class="'+(l.answer?'yes':'no')+'">正確答案：'+yes(l.answer)+'</strong><p>'+mathText(s.qs[l.q].text)+'</p></div>';
@@ -81,30 +86,29 @@ function focusedWorkspace(isHost,eqNote){
  return '<article class="'+ws+' focused-workspace" data-focus="'+focusMode+'"><div class="focus-heading"><h2>'+heading+'</h2>'+btn('zoom-close',isHost?'返回工作區':'返回圖卡與草稿',false,'secondary focus-return')+'</div><div class="switch-group focus-tabs" role="group" aria-label="放大查看">'+tabs+'</div>'+nav+body+'</article>';
 }
 function game(){
- const q=s.pending===null?null:s.qs[s.pending],isHost=s.role==='host',isPrep=s.phase==='prep',isDone=s.phase==='done',isFinal=s.phase==='final';
- const title=(isHost?'主持人':'偵探')+' · '+(isPrep?'研究階段':isFinal?'最後猜答':'計時練習');
- const status=isDone?'':roundStatus({meta:scopeName[s.scope],title,nav:btn('end','結束本局'),clocks:clockHTML(isPrep?'研究時間':s.phase==='ask'?'選題時間':isFinal?'最後猜答':'回答時間','phase-clock')+(s.roundDeadline?clockHTML('回合剩餘','round-clock'):'')});
+ const q=s.pending===null?null:s.qs[s.pending],isHost=s.role==='host',isDone=s.phase==='done',isFinal=s.phase==='final';
+ const title=(isHost?'主持人':'偵探')+' · '+(isFinal?'最後推理':'計時練習');
+ const status=isDone?'':roundStatus({meta:scopeName[s.scope]+' · '+(isHost?'1 / 2 主持人':'2 / 2 偵探'),title,nav:btn('end','結束本局'),clocks:clockHTML(s.phase==='ask'?'選題時間':isFinal?'最後推理':'回答時間','phase-clock')+(s.roundDeadline?clockHTML('回合剩餘','round-clock'):'')});
  let left='',right='';
  const toolbar=boardTools({button:btn,view,rep,filter,undoAvailable:s.undo.length,host:isHost});
  const eqNote=rep==='eq'?'<small class="eq-note">方程式皆為 '+mathText('(x,y,z)')+' = 所示右式，其中 <math><mi>t</mi><mo>,</mo><mi>s</mi><mo>∈</mo><mi>ℝ</mi></math>。</small>':'';
  if(isDone){
   left=resultFigure({code:code(s.target),figure:drawSoloCard(s.cards[s.target].card,view,true),extra:relationHTML(s.cards[s.target].card)});
-  right='<article class="result-details"><h2>'+reason[s.done.reason]+'</h2><div class="stat">'+s.done.score+' 分</div><p>回合實際用時 '+fmtTime(s.done.playElapsed/1000)+' · '+s.events.filter(e=>e.kind.endsWith('_timeout')).length+' 次超時</p>'+btn('again','再練一次',false,'')+btn('reset','返回設定')+logHTML()+'</article>';
+  right='<article class="result-details"><p class="session-step">'+(s.version===2?(isHost?'1 / 2 · 主持人練習完成':'2 / 2 · 偵探練習完成'):'先前完成的練習')+'</p><h2>'+reason[s.done.reason]+'</h2><div class="stat">'+s.done.score+' 分</div><p>回合實際用時 '+fmtTime(s.done.playElapsed/1000)+' · '+s.events.filter(e=>e.kind.endsWith('_timeout')).length+' 次超時</p>'+(isHost?btn('next-role','開始偵探練習 →',false,'primary'):btn('again','再練一組',false,'primary'))+btn('reset',isHost?'返回設定（尚未完成偵探）':'返回設定')+logHTML()+'</article>';
  }else if(isHost){
   left=focusMode?focusedWorkspace(true,eqNote):hostBoard({toolbar,eqNote,figure:card(s.cards[s.target].card,view),rep,space:rep==='image'?'':sketchPanel('space'),tools:sketchTools(),planes:sketchPlanes()});
-  if(isPrep){
-   right='<article class="host-controls prep-controls">'+status+'<div class="panel-heading"><h2>研究命題</h2><small>共 8 題，先熟悉你的秘密圖形</small></div>'+prepQuestions(s.qs.map((q,i)=>({code:code(i),text:mathText(q.text)})))+'<div class="host-action-bar">'+btn('ready','我已研究完成',false,'primary ready-btn')+'</div></article>';
-  }else{
-   right='<article class="host-controls answer-controls">'+status+'<div class="panel-heading"><h2>主持人工作區</h2><small>已回答 '+s.log.length+' / 8 題</small></div>'+hostMetrics({score:Math.max(0,10-s.penalties),helpUsed:s.helpUsed,correctionUsed:s.correctionUsed})+hostQuestion({text:mathText(q?.text),note:q?.note?noteText(q.note):'',by:'電腦提問',correct:s.phase==='correct',button:btn,helpUsed:s.helpUsed,feedback:latestHostFeedback()})+'</article>';
-  }
+  right='<article class="host-controls answer-controls">'+status+turnBanner(passState(),()=> '電腦')+'<div class="panel-heading"><h2>主持人工作區</h2><small>已回答 '+s.log.length+' / 8 題</small></div>'+hostMetrics({score:Math.max(0,10-s.penalties),helpUsed:s.helpUsed,correctionUsed:s.correctionUsed})+hostQuestion({text:mathText(q?.text),note:q?.note?noteText(q.note):'',by:'電腦提問',correct:s.phase==='correct',button:btn,helpUsed:s.helpUsed,feedback:latestHostFeedback()})+'</article>';
+
  }else{
-  left=focusMode?focusedWorkspace(false,eqNote):boardArea({toolbar,eqNote,scratch:detectiveSketch(),items:s.cards.map((c,i)=>({id:i,code:code(i),mark:s.marks[i],selected:i===selected,hidden:filter==='keep'&&s.marks[i]!=='O'||filter==='exclude'&&s.marks[i]==='X',wrong:s.guesses.some(g=>g.card===i),html:card(c.card,view)}))});
+  left=focusMode?focusedWorkspace(false,eqNote):boardArea({toolbar,eqNote,scratch:detectiveSketch(),items:s.cards.map((c,i)=>({id:i,code:code(i),mark:s.marks[i],selected:i===selected,hidden:filter==='keep'&&s.marks[i]!=='O'||filter==='exclude'&&s.marks[i]==='X',wrong:s.guesses.some(g=>g.card===i&&!g.correct),html:card(c.card,view)}))});
   const picked=selectedQ!==null&&!isFinal?s.qs[selectedQ]:null;
-  right='<article class="detective-controls">'+status+'<div class="panel-heading"><h2>'+(isFinal?'最後猜答':'提問取得線索')+'</h2><span class="count-pill">已知 '+s.log.length+' / 8</span></div>'+questionList(isFinal)+askPanel({canAsk:!isFinal,selected:!!picked,text:picked?mathText(picked.text):'',note:picked?.note?noteText(picked.note):'',button:btn})+guessPanel({selectedCode:selected===null?'':code(selected),claim,remaining:2-s.guesses.length,wrong:s.guesses.some(g=>g.card===selected),wrongCodes:s.guesses.map(g=>code(g.card)),button:btn})+'</article>';
+  const solved=s.guesses.some(g=>g.correct),guessAllowed=canGuess(s),waiting=solved?'你已成功解密！請繼續完成兩輪提問。':!isFinal&&s.guesses.length?'已使用搶答機會；另一次保留到最後推理。':'請繼續整理線索。';
+  right='<article class="detective-controls">'+status+turnBanner(passState(),()=> '你')+questionList(isFinal)+askPanel({canAsk:!isFinal,selected:!!picked,text:picked?mathText(picked.text):'',note:picked?.note?noteText(picked.note):'',button:btn})+guessPanel({selectedCode:selected===null?'':code(selected),claim,remaining:solved?0:2-s.guesses.length,wrong:s.guesses.some(g=>g.card===selected&&!g.correct),wrongCodes:s.guesses.filter(g=>!g.correct).map(g=>code(g.card)),canGuess:guessAllowed,submitHint:isFinal?'利用全部線索推理。':'搶答後仍要完成兩輪提問。',waiting,button:btn})+'</article>';
+
  }
  return '<div class="game-shell '+(isDone?'result-shell':isHost?'host-shell':'detective-shell')+'">'+(isDone?'<div class="game-top"><div class="game-title"><small>'+scopeName[s.scope]+'</small><h1>'+title+'</h1></div></div>':'')+'<div class="match-layout">'+left+right+'</div></div>';
 }
-function start(role,scope){selectedRole=role;s=createRound(BANK,scope,role);focusMode=null;normalScroll=0;restoreScroll=0;selected=null;selectedQ=null;claim='';if(role==='detective'&&rep==='points')rep='image';sketch=freshDraft();sketchTool='line';pen=0;filter='all';persist();render()}
+function start(role,scope){upgradeNotice='';s=createRound(BANK,scope,role);view=0;rep='image';focusMode=null;normalScroll=0;restoreScroll=0;selected=null;selectedQ=null;claim='';if(role==='detective'&&rep==='points')rep='image';sketch=freshDraft();sketchTool='line';pen=0;filter='all';persist();render()}
 let reportEpoch=0,reportReady=false,reportReturnY=0;
 function closeReport(){
  reportEpoch++;reportReady=false;
@@ -146,27 +150,28 @@ async function report(){
 function render(){
  archive();
  const oldWorkspace=app.querySelector?.('.host-workspace, .detective-workspace'), workspaceScroll=oldWorkspace?.scrollTop||0;
- const active=!!(s&&!s.done), oldMenu=app.querySelector?.('.question-menu'),oldScroll=oldMenu?.scrollTop||0;
+ const active=!!(s&&!s.done), oldMenu=app.querySelector?.('.pending-questions'),oldScroll=oldMenu?.scrollTop||0, oldKnown=app.querySelector?.('.known-questions'),oldCount=oldKnown?.children.length||0,oldKnownScroll=oldKnown?.scrollTop||0;
  document.body?.classList.toggle('round-active',active);
  app.innerHTML=(active?'':base())+(storageError&&active?'<div class="storage-warning" role="alert">無法寫入練習紀錄；請勿關閉頁面。</div>':'')+(s?game():home());
  const workspace=app.querySelector?.('.host-workspace, .detective-workspace');
  if(workspace)workspace.scrollTop=restoreScroll??workspaceScroll;
  restoreScroll=null;
- const menu=app.querySelector?.('.question-menu');
+ const menu=app.querySelector?.('.pending-questions');
  if(menu){
   menu.scrollTop=oldScroll;
   const chosen=menu.querySelector('.chosen');
   if(chosen){const m=menu.getBoundingClientRect(),c=chosen.getBoundingClientRect();if(c.bottom>m.bottom)menu.scrollTop+=c.bottom-m.bottom;if(c.top<m.top)menu.scrollTop-=m.top-c.top}
  }
- app.querySelectorAll('[data-role-choice]').forEach(b=>b.onchange=()=>{if(b.checked&&(b.value==='host'||b.value==='detective'))selectedRole=b.value});
+ const known=app.querySelector?.('.known-questions');if(known&&known.children.length===oldCount)known.scrollTop=oldKnownScroll;
  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
   if(a.startsWith('scope-')){
    const scope=a.slice(6);
-   if(!s&&Object.hasOwn(scopeName,scope))start(selectedRole,scope);
+   if(!s&&Object.hasOwn(scopeName,scope))start('host',scope);
   }
   else if(a==='report')report();
   else if(a==='reset'||a==='end'){if(a==='end'&&!confirm('結束未完成的本局？不記入完成紀錄。'))return;s=null;persist();render()}
-  else if(a==='again')start(s.role,s.scope);
+  else if(a==='next-role'&&s.done&&s.role==='host')start('detective',s.scope);
+  else if(a==='again'&&s.done&&s.role==='detective')start('host',s.scope);
   else if(a==='zoom-open'){if(selected!==null)setFocus('card')}
   else if(a==='zoom-secret'){if(s.role==='host')setFocus('secret')}
   else if(a.startsWith('zoom-card-')){const i=Number(a.slice(10));if(s.role==='detective'&&s.cards[i]&&visibleCard(i)){selected=i;setFocus('card')}}
@@ -195,7 +200,7 @@ function render(){
   render();
   if(e?.detail===0)app.querySelector?.('[data-plane="'+v+'"][data-pt="'+key+'"]')?.focus?.({preventScroll:true});
  });
- app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{selectedQ=+b.dataset.q;render()});
+ app.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{selectedQ=+b.dataset.q-1;render()});
  app.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>{selected=+b.dataset.select;render()});
  app.querySelectorAll('[data-mark]').forEach(b=>b.onclick=()=>{mark(s,+b.dataset.i,b.dataset.mark);persist();render()});
  updateClocks();
