@@ -1,0 +1,558 @@
+:root{font-family:system-ui,"Noto Sans TC",sans-serif;color:#172b40;background:#eef3f6;font-size:17px}*{box-sizing:border-box}body{margin:0}header{background:#122c40;color:white;padding:22px max(24px,5vw);display:flex;align-items:center;justify-content:space-between;gap:12px}header a{color:white;text-decoration:none;font-weight:750;font-size:1.2rem}header span{font-size:.8em;font-weight:400;color:#a6d8d6}header small{font-size:.8rem}main{max-width:1100px;margin:30px auto;padding:0 22px}h1{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.15;margin:0 0 16px}h2{margin-top:0}p{line-height:1.65}article,section.panel{background:#fff;border:1px solid #d3dee4;border-radius:18px;padding:26px;margin:0 0 18px;box-shadow:0 4px 15px #16344d0b}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.layout{display:grid;grid-template-columns:1fr 1.4fr;gap:18px}label{display:block;font-weight:650;margin:14px 0 5px}input{font:inherit;padding:13px;border:1px solid #92a7b5;border-radius:9px;max-width:100%;width:100%}button,.button{display:inline-block;font:inherit;font-weight:650;text-decoration:none;padding:12px 19px;margin:5px 0;background:#137c79;color:white;border:0;border-radius:9px;cursor:pointer;text-align:center}button.secondary,.button.secondary{color:#174b60;background:#e6eff2}button.danger{background:#a63f3f}button:disabled{opacity:.45;cursor:not-allowed}a{color:#176b76}.muted{color:#647582}small{font-size:.85rem}.code{font-size:clamp(2.7rem,12vw,6rem);font-weight:850;letter-spacing:.1em;line-height:1.1;font-variant-numeric:tabular-nums;color:#153b53}.stat{font-size:1.7rem;font-weight:750}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px}.person{padding:12px;background:#eef3f6;border-radius:9px;overflow-wrap:anywhere}.person.ready{background:#e0f2eb}.status{padding:6px 10px;background:#dce9ec;border-radius:7px;font-weight:700}.error{color:#9b2525;background:#ffefef;padding:12px;border-radius:8px;white-space:pre-wrap}.progress{height:12px;background:#dbe7ec;border-radius:9px;overflow:hidden;margin:12px 0}.progress>div{height:100%;background:#198c7e}.group{border:1px solid #b4cccf;padding:16px;border-radius:12px}.group h3{margin-top:0}footer{text-align:center;color:#647582;font-size:.8rem;padding:20px}@media(max-width:700px){.layout{grid-template-columns:1fr}main{padding:0 12px;margin:17px auto}article,section.panel{padding:18px}header{padding:14px}header span{display:block}}
+/* M0.2 game workspace */
+main{max-width:1500px}.game-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}.game-top h1{font-size:1.7rem;margin:.14em 0}.game-meta{margin-left:auto}.group-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.player-pill{background:#dce8ed;padding:6px 10px;border-radius:7px;font-size:.85rem}.player-pill.self{background:#137c79;color:white}.match-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:14px;align-items:start}.match-layout>article{padding:14px;min-width:0}.board-panel{padding:10px!important}.board-tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:6px}.mini{padding:6px 10px;margin:2px 0;font-size:.85rem}.mini.active,.chosen{background:#116e72!important;color:white!important}.board-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.board-card{border:1px solid #bed0d7;border-radius:9px;background:white;overflow:hidden;min-width:0}.board-card.selected{outline:3px solid #1f8c8a;outline-offset:-3px}.board-card.keep{background:#e1f4e7;border-color:#33a36b}.board-card.exclude{opacity:.38}.board-card.filtered{visibility:hidden}.board-card.answer-card{outline:3px solid #269763;opacity:1;visibility:visible}.card-top{display:flex;align-items:center;justify-content:space-between;padding:0 3px}.card-top button{background:#edf3f5;color:#156c64;padding:0;min-width:32px;height:33px;font-size:1rem;margin:0}.card-top .mark-x{color:#b24348}.card-body{display:block;width:100%;background:transparent;padding:0;margin:0;color:#182838;border-radius:0}.card-body svg{display:block;width:100%;height:clamp(80px,15vh,143px);min-width:0}.zoom{width:100%;font-size:.7rem;padding:3px;background:#edf3f5;color:#395d6c;margin:0;border-radius:0}.eq-card{padding:3px;color:#223d4c;min-height:clamp(80px,15vh,143px);display:flex;flex-direction:column;justify-content:center;gap:7px;font-size:clamp(10px,1.1vw,16px)}.eq{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;line-height:1.15;gap:3px}.eq.red{color:#c13840}.eq.blue{color:#205dbd}.board-note{font-size:.77em;margin:7px 0 0}.host-figure{width:100%;max-width:500px;margin:auto}.host-figure svg{display:block;width:100%;height:auto;max-height:45vh}.game-controls{max-height:calc(100dvh - 160px);overflow:auto}.game-controls h2,.game-controls h3{margin:0 0 8px}.game-controls p{font-size:.94rem;margin:.35em 0;line-height:1.5}.question-menu{display:flex;flex-direction:column;gap:5px;margin:8px 0;max-height:260px;overflow:auto}.question{text-align:left;background:#e8eff2;color:#203f50;padding:8px 10px;margin:0;font-size:.92rem;border:1px solid #c7d7dd;line-height:1.45}.question b{margin-right:4px}.question:disabled{text-decoration:line-through}.current-question{background:#e9f4f3;padding:12px;border-radius:9px;margin:10px 0}.current-question h3{font-size:1.05rem}.guess-panel{padding:12px 0;border-top:1px solid #d8e4e8;margin-top:8px}.guess-panel small{display:block;line-height:1.35;margin:6px 0}.guess-status{background:#fff2d6;border-radius:9px;padding:8px 12px}.timer{font-size:2.4rem;font-variant-numeric:tabular-nums;font-weight:800;color:#855b13}.clues{border-top:1px solid #d5e2e5;margin-top:12px;padding-top:10px}.clue{background:#f0f5f7;padding:8px 10px;border-radius:7px;margin:5px 0}.clue span{font-size:.75rem;color:#647582}.clue b{display:inline-block;padding:3px 8px;border-radius:5px}.yes{background:#d8f4e6;color:#166242}.no{background:#fde3e3;color:#a63737}.prep-questions p{font-size:1rem;padding:.3em 0;border-bottom:1px solid #e0e7ea}.prep-questions small{display:block;color:#647582}.score-table{width:100%;border-collapse:collapse;font-size:.88rem;table-layout:auto}.score-table td,.score-table th{text-align:left;border-bottom:1px solid #d9e5e8;padding:7px;overflow-wrap:anywhere}.score-table td:not(:first-child),.score-table th:not(:first-child){text-align:right;white-space:nowrap}.score-table small{font-size:.75em}.group-progress{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.pause-banner{background:#ffefce;padding:10px;border-radius:7px}.tex{display:inline-block;height:auto;vertical-align:-.06em;max-width:100%}.game-overlay{position:fixed;inset:0;z-index:20;background:#18374f9c;display:grid;place-items:center;padding:12px}.modal-box{background:white;max-width:640px;width:100%;max-height:95vh;overflow:auto;border-radius:14px;padding:18px}.modal-box h2{margin:0}.scratch-figure svg{display:block;max-height:65vh;width:100%}.scratch-figure [data-pt]{cursor:pointer}.scratch-figure [data-pt]:hover,.scratch-figure [data-pt]:focus{stroke:#137c79;fill:#fff9}.result-rows p{padding:6px 0;border-bottom:1px solid #e1eaed}.room-scope{width:100%;font:inherit;padding:9px;border:1px solid #a6b9c0;border-radius:8px}
+@media(max-width:900px){.match-layout{grid-template-columns:1fr}.game-controls{max-height:none}.board-card svg{height:100px}.game-top h1{font-size:1.4rem}}
+@media(min-width:901px) and (max-height:760px){main{margin:12px auto}.board-card svg{height:12vh}.game-top h1{font-size:1.3rem}.group-row{margin-bottom:5px}.game-top{margin-bottom:4px}.game-controls{max-height:calc(100dvh - 145px)}}
+.timing-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}.timing-fields label{font-size:.86rem;margin:6px 0 0}.timing-fields input{padding:7px 10px;margin:5px 0 0}.clock-box{background:#e2eeef;border-radius:9px;display:flex;flex-direction:column;padding:5px 12px;line-height:1.2}.clock-box small{font-size:.72rem;color:#506974}.clock-box b{font-variant-numeric:tabular-nums;font-size:1.5rem;color:#176c72}
+.topbar{justify-content:space-between;margin-bottom:12px}.intro{max-width:760px;margin:auto}.time-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.time-grid>div{background:#e2efef;padding:12px;border-radius:10px;text-align:center}.time-grid b,.time-grid small{display:block}.time-grid b{font-size:1.25rem}.urgent{color:#b82828!important}.board-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.card-top{display:flex;justify-content:space-between;align-items:center}.card-top button{padding:4px 8px;margin:0;min-width:38px;min-height:38px;background:#eaf0f2;color:#314e61}.card-top button.active{background:#137c79;color:white}.card-image{display:block;background:#fff;color:#17334a;width:100%;padding:0;margin:0;line-height:1}.card-image svg{height:auto;width:100%;max-height:16vh}.board-card{border:1px solid #c8d6de;border-radius:8px;overflow:hidden;background:white}.board-card.marked-x .card-image{opacity:.3}.board-card.marked-o{border:2px solid #137c79;background:#e8f5ee}.board-card.selected{outline:3px solid #db9a2b;outline-offset:-2px}.board-tools button{padding:7px 10px;font-size:.8rem;margin:2px 0}.selected-preview{max-height:180px;text-align:center}.selected-preview svg{max-height:180px;width:auto;max-width:100%}.hidden-card{display:block;min-height:80px;padding:20px;color:#a3adb4}.game-top{position:sticky;top:0;background:#eef3f6;z-index:3;padding:8px 2px}.eq-card{overflow-wrap:anywhere}.eq-card math{font-size:clamp(10px,1.05vw,16px)}.host-figure .eq-card math{font-size:23px}.print-figure{width:200px}.print-figure svg{width:100%;height:auto}
+
+@media(max-width:600px){.time-grid{grid-template-columns:repeat(2,1fr)}.board-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card-image svg{max-height:none}}
+
+/* V0.1.2 — viewport-first workspace. Board and actions share one landscape screen. */
+.round-active header,.round-active footer{display:none}
+.round-active main{max-width:none;width:100%;margin:0;padding:8px 12px}
+.game-shell{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.game-shell .game-top{position:relative;top:auto;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:5px 8px;border-radius:10px;background:#122c40;color:white}
+.game-title{flex:1;min-width:0}
+.game-title small{color:#b1cfda;font-size:12px;display:block;line-height:1.2}
+.game-shell .game-top h1{font-size:clamp(17px,1.5vw,23px);margin:2px 0 0;white-space:nowrap;line-height:1.2}
+.game-clocks,.game-nav{display:flex;align-items:center;gap:8px;flex:none}
+.game-clocks .clock-box{background:#e7f2f0;padding:5px 11px;min-width:88px;text-align:center;gap:2px}
+.game-clocks .clock-box small{font-size:11px;line-height:1.1;white-space:nowrap}
+.game-clocks .clock-box b{font-size:25px;line-height:1.1}
+.game-nav button{font-size:13px;padding:9px 12px;margin:0;background:#28485c;color:white}
+.game-shell .match-layout{gap:8px;align-items:stretch}
+.game-shell .match-layout>article{margin:0;padding:10px;min-width:0;min-height:0;border-radius:12px}
+.game-shell .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0}
+.game-shell .panel-heading h2{font-size:19px;margin:0;line-height:1.2}
+.game-shell .panel-heading small,.count-pill{font-size:12px;color:#647582}
+.count-pill{background:#e9f1f4;border-radius:20px;padding:4px 8px;white-space:nowrap}
+.board-area,.host-board,.host-controls,.detective-controls{display:flex;flex-direction:column;gap:8px;min-height:0}
+.game-shell .board-tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px;margin:0;flex:none}
+.game-shell .board-tools .row{gap:4px;flex-wrap:wrap}
+.game-shell .board-tools button{min-height:32px;padding:5px 8px;margin:0;font-size:12px;white-space:nowrap}
+.game-shell button.selected-tool{background:#116e72;color:white}
+.game-shell .eq-note{font-size:11px;margin:0;line-height:1.25;display:block;flex:none}
+.game-shell .board-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.game-shell .board-card{display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:7px;border:1px solid #c8d6de;overflow:hidden}
+.game-shell .card-top{display:flex;flex:none;align-items:center;justify-content:space-between;padding:0 2px;gap:2px;height:34px;background:#f5f8f9}
+.game-shell .card-top b{font-size:13px;line-height:1.1;color:#314e61}
+.game-shell .card-top button{flex:0 0 38px;min-width:0;min-height:0;height:32px;padding:0;font-size:23px;font-weight:650;border-radius:5px;background:#eaf0f2;color:#314e61}
+.game-shell .card-top .mark-x{color:#b14049}.game-shell .card-top .mark-o{color:#137c79}
+.game-shell .card-top .mark-x.active{background:#b14049;color:#fff}.game-shell .card-top .mark-o.active{background:#137c79;color:#fff}
+.game-shell .board-card.marked-o{border-color:#137c79;box-shadow:inset 0 0 0 1px #137c79}
+.game-shell .board-card.selected{outline:3px solid #db9a2b;outline-offset:-3px}
+.game-shell .board-card.marked-x .card-image{opacity:.28}
+.game-shell .card-image{display:flex;justify-content:center;align-items:center;flex:1;min-height:0;min-width:0;width:100%;margin:0;padding:0;line-height:1;border-radius:0;overflow:hidden}
+.game-shell .card-image svg{display:block;max-width:100%;max-height:none;width:100%;height:100%}
+.game-shell .card-image .eq-card{min-height:0;width:100%;gap:5px;padding:2px;overflow:hidden}
+.game-shell .card-image .eq-card .eq{row-gap:2px}
+.game-shell .card-image .eq-card math{font-size:clamp(10px,1.02vw,16px)}
+.game-shell .hidden-card{min-height:0;padding:8px;font-size:12px}
+.game-shell .host-note{flex:none;text-align:center;font-size:12px;margin:0}
+.game-shell .host-figure{flex:1;min-height:0;min-width:0;width:100%;max-width:none;display:flex;align-items:center;justify-content:center;margin:0}
+.game-shell .host-figure svg{width:100%;height:100%;max-height:none;max-width:100%;object-fit:contain}
+.game-shell .host-figure .eq-card{width:100%;gap:20px;padding:8px}
+.game-shell .host-figure .eq-card math{font-size:clamp(19px,2.2vw,32px)}
+.game-shell .host-board .panel-heading{flex:none}
+.game-shell .host-controls{padding:14px!important}
+.game-shell .prep-questions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;flex:1;min-height:0;overflow:auto}
+.prep-question{background:#edf4f5;border:1px solid #d4e3e6;display:flex;align-items:flex-start;gap:7px;padding:9px;border-radius:8px;font-size:clamp(13px,1.35vw,17px);line-height:1.5;overflow-wrap:anywhere}
+.q-number{flex:none;color:#607984;font-size:11px;font-weight:750;font-variant-numeric:tabular-nums;padding:2px 3px;border-radius:4px;background:#e1ebef;line-height:1.2}
+.game-shell .host-action-bar{flex:none;display:flex}
+.game-shell .ready-btn{width:100%;min-height:46px;font-size:17px;margin:0}
+.game-shell .host-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none}
+.host-metrics>span{background:#eff4f6;border-radius:8px;padding:8px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.host-metrics small{font-size:12px;color:#647582;line-height:1.2}.host-metrics b{font-size:17px;line-height:1.2}
+.game-shell .host-current{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.host-question-content{min-height:0;flex:0 1 auto;overflow:auto}
+.game-shell .host-current .current-question{background:#e8f3f1;border-left:4px solid #137c79;padding:13px;margin:0;border-radius:8px}
+.game-shell .host-current .current-question h3{font-size:clamp(18px,1.6vw,25px);line-height:1.4;margin:0 0 7px}
+.game-shell .host-current .current-question p{font-size:14px;line-height:1.5;margin:0}
+.game-shell .correction-note{padding:8px;margin:6px 0 0;font-size:14px;line-height:1.4}
+.host-answer-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;flex:none}
+.host-answer-actions button{min-height:52px;padding:8px 4px;margin:0;font-size:17px;white-space:normal}
+.host-answer-actions .answer-yes{background:#137c79;color:#fff}
+.host-answer-actions .answer-no{background:#b0404a;color:#fff}
+.host-answer-actions .help-btn{font-size:14px}
+.latest-feedback{border-top:1px solid #d5e2e5;padding:9px 0 0;min-height:0;overflow:auto;flex:0 1 auto;font-size:13px;color:#4a6472}
+.latest-feedback strong{font-size:12px;padding:3px 6px;border-radius:5px;margin-left:7px}
+.latest-feedback p{margin:4px 0 0;font-size:13px;line-height:1.4}
+.game-shell .detective-controls{gap:6px;min-height:0}
+.game-shell .question-menu{display:flex;flex-direction:column;gap:4px;max-height:none;margin:0;min-height:0;overflow:auto;scrollbar-width:thin}
+.game-shell .question{display:flex;flex:none;gap:5px;align-items:flex-start;text-align:left;margin:0;border-radius:6px;line-height:1.28;font-size:clamp(13px,1.03vw,15px);padding:7px 6px;background:#edf3f5;color:#203f50;border:1px solid #d6e3e7;min-height:35px}
+.game-shell .question .q-number{margin-top:1px}
+.game-shell .question .q-text{min-width:0;flex:1;overflow-wrap:anywhere}
+.game-shell .question.chosen{background:#116e72!important;color:white!important;border-color:#116e72}
+.game-shell .question:disabled{opacity:.66;text-decoration:none;cursor:default}
+.game-shell .question.answered:disabled{opacity:1;background:#f6f8f8;color:#344d59}
+.game-shell .answer-badge{flex:none;font-size:14px;padding:1px 6px;border-radius:5px;align-self:center;margin:0}
+.game-shell .selected-question{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;flex:none;max-height:33%;padding:7px;background:#e8f3f1;border-left:3px solid #137c79;border-radius:7px;min-height:0}
+.game-shell .selected-question-text{overflow:auto;min-height:0;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.game-shell .selected-question-text p{font-size:12px;line-height:1.4;margin:3px 0;color:#355565}
+.game-shell .confirm-ask{width:100%;margin:0;padding:7px;min-height:36px;font-size:14px}
+.game-shell .guess-panel{flex:none;margin:0;padding:7px 0 0;border-top:1px solid #d8e4e8}
+.guess-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:12px;line-height:1.3}
+.game-shell .zoom-selected{font-size:12px;margin:0;padding:5px 7px;min-height:30px;flex:none}
+.guess-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:5px}
+.guess-actions button{font-size:13px;line-height:1.25;padding:7px 3px;margin:0;min-height:40px;white-space:normal;overflow-wrap:anywhere}
+.game-shell .guess-history{font-size:11px;margin:4px 0 0;color:#6b4750;line-height:1.2}
+.storage-warning{background:#ffefef;color:#9b2525;font-size:13px;padding:4px 8px;margin-bottom:4px;border-radius:6px;flex:none}
+.zoom-box{max-width:min(800px,96vw);display:flex;flex-direction:column;gap:8px}
+.modal-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.zoom-figure{display:flex;align-items:center;justify-content:center;min-height:0}
+.zoom-figure svg{width:100%;max-height:65dvh;height:auto}
+.zoom-figure .eq-card math{font-size:clamp(20px,3vw,32px)}
+.zoom-actions{justify-content:center}
+.game-shell.result-shell .host-figure{max-height:45vh}
+.game-shell.result-shell .match-layout{align-items:start}
+@media (min-width:900px) and (min-height:560px) and (orientation:landscape){
+ .round-active{height:100vh;height:100dvh;overflow:hidden}
+ .round-active main{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ .round-active .game-shell{flex:1;overflow:hidden}
+ .round-active .game-shell .game-top{flex:none;min-height:54px}
+ .round-active .game-shell .match-layout{flex:1;min-height:0;overflow:hidden;grid-template-rows:minmax(0,1fr)}
+ .round-active .detective-shell .match-layout{grid-template-columns:minmax(0,1fr) clamp(312px,29vw,420px)}
+ .round-active .host-shell .match-layout{grid-template-columns:minmax(0,46fr) minmax(0,54fr)}
+ .round-active .game-shell .match-layout>article{overflow:hidden}
+ .round-active .game-shell .board-grid{flex:1;min-height:0;grid-template-rows:repeat(4,minmax(0,1fr))}
+ .round-active .game-shell .question-menu{flex:1 1 0}
+ .round-active .game-shell .host-figure{overflow:hidden}
+ .round-active .game-shell .prep-questions{grid-template-rows:repeat(4,minmax(0,1fr))}
+ .round-active .game-shell .prep-question{min-height:0}
+}
+@media(min-width:1200px) and (min-height:800px) and (orientation:landscape){
+ .round-active main{padding:10px 14px}
+ .game-shell .game-top{padding:7px 12px}
+ .game-shell .match-layout>article{padding:12px}
+ .game-shell .card-top{height:40px}
+ .game-shell .card-top button{height:38px;flex-basis:40px}
+ .game-shell .board-tools button{font-size:14px;padding:6px 10px}
+ .game-shell .question{font-size:15px;line-height:1.4;padding:9px}
+ .game-shell .selected-question-text{font-size:14px}
+ .game-shell .selected-question-text p{font-size:13px}
+ .guess-actions button{font-size:14px}
+}
+@media (max-width:899px), (max-height:559px), (orientation:portrait){
+ .game-shell .match-layout{grid-template-columns:1fr}
+ .game-shell .game-top{position:sticky;top:0;z-index:4}
+ .game-shell .board-grid{grid-auto-rows:clamp(110px,24vw,190px)}
+ .game-shell .host-figure{max-height:50dvh}
+ .game-shell .host-figure svg{height:auto;max-height:50dvh}
+ .game-shell .question-menu{max-height:none}
+ .game-shell .selected-question{max-height:none}
+ .game-shell .prep-questions{overflow:visible}
+ .game-shell .prep-question{font-size:15px}
+}
+@media(max-width:599px){
+ .round-active main{padding:5px}
+ .game-shell .game-top{gap:5px;padding:5px}
+ .game-shell .game-top h1{font-size:14px}
+ .game-title small{font-size:10px}
+ .game-clocks{gap:3px}
+ .game-clocks .clock-box{min-width:60px;padding:4px}
+ .game-clocks .clock-box b{font-size:21px}
+ .game-clocks .clock-box small{font-size:9px}
+ .game-nav button{padding:6px;font-size:11px}
+ .game-shell .board-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(130px,44vw,200px)}
+ .game-shell .prep-questions{grid-template-columns:1fr}
+}
+@media print{.round-active{overflow:visible!important}}
+
+/* V0.1.3 — clocks inside the right-hand action panel; the board starts at the very top. */
+.game-shell .round-status{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title nav" "clocks clocks";
+ flex:none;gap:5px 8px;padding:7px 8px;min-height:0;border-radius:8px;
+}
+.round-status .game-title{grid-area:title}
+.round-status .game-title h1{font-size:clamp(14px,1.25vw,19px);white-space:normal;margin:1px 0 0}
+.round-status .game-title small{font-size:11px}
+.round-status .game-nav{grid-area:nav}
+.round-status .game-nav button{font-size:11px;padding:7px 8px;white-space:nowrap}
+.round-status .game-clocks{grid-area:clocks;display:flex;gap:5px;min-width:0;align-items:stretch}
+.round-status .game-clocks .clock-box{
+ flex:1 1 0;min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:space-between;
+ gap:4px;padding:5px 7px;text-align:left;
+}
+.round-status .game-clocks .clock-box small{font-size:clamp(10px,.85vw,12px);white-space:nowrap}
+.round-status .game-clocks .clock-box b{font-size:clamp(20px,1.8vw,27px);white-space:nowrap}
+@media (min-width:900px) and (min-height:560px) and (orientation:landscape){
+ .round-active .game-shell .round-status{min-height:0}
+ .round-active .game-shell .match-layout{margin:0}
+ .round-active .game-shell .board-grid{min-height:0;flex:1}
+}
+/* On a single-column display there is no right column. Keep the timer accessible while scrolling. */
+@media (max-width:899px), (max-height:559px), (orientation:portrait){
+ .round-active main{padding-top:91px}
+ .round-active .game-shell .round-status{
+  position:fixed;top:5px;left:5px;right:5px;z-index:5;margin:0;
+  grid-template-areas:"title nav" "clocks clocks";box-shadow:0 2px 8px #122c4033;
+ }
+}
+
+/* M0.2.2 / Solo V0.1.4 — one competition workspace, shared between modes. */
+.game-shell .round-status:has(.round-notice){grid-template-areas:"title nav" "clocks clocks" "notice notice"}
+.round-status .round-notice{grid-area:notice;color:#fff8d2;font-size:12px;max-height:64px;overflow:auto;line-height:1.3}
+.round-status .round-notice:empty{display:none}
+.round-status .round-notice p{margin:0;font-size:12px}
+.round-status .connection-status{color:#c3e2e1;font-size:11px}
+.game-shell .host-current .current-question h3{font-size:clamp(23px,2.3vw,38px);line-height:1.35;font-weight:760;overflow-wrap:anywhere}
+.game-shell .host-current .current-question p{font-size:clamp(15px,1.25vw,20px);line-height:1.45}
+.game-shell .host-current .current-question .question-by{display:block;font-size:13px;color:#516d79;margin-bottom:5px}
+.game-shell .host-answer-actions button{min-height:56px;font-size:clamp(18px,1.6vw,24px)}
+.game-shell .host-answer-actions .help-btn{font-size:15px}
+.game-shell .prep-question{font-size:clamp(14px,1.4vw,21px);line-height:1.35;padding:8px}
+.game-shell .prep-question .q-number{font-size:12px}
+.game-shell .detective-controls .guess-panel{background:#eef4f7;border:1px solid #d1e1e5;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px}
+.game-shell .guess-heading h2{font-size:18px;margin:0;color:#183b51}
+.guess-selection{display:flex;gap:5px;justify-content:space-between;align-items:center;font-size:14px;line-height:1.25}
+.game-shell .guess-selection b{color:#214859}
+.game-shell .guess-hint{margin:0;font-size:12px;color:#405865;line-height:1.25}
+.game-shell .guess-actions{grid-template-columns:1fr 1fr;gap:5px;margin:0}
+.game-shell .guess-actions button{min-height:32px;font-size:14px;padding:6px 3px}
+.game-shell .guess-actions .submit-guess{grid-column:1/-1;min-height:38px;font-size:16px;background:#137c79;color:#fff}
+.game-shell .guess-actions .submit-guess:disabled{background:#b9cbd0;color:#304e5a;opacity:1}
+.game-shell .guess-actions .pass-guess{grid-column:1/-1}
+.game-shell .guess-actions .selected-tool{background:#116e72;color:#fff}
+.game-shell .question-menu{min-height:0}
+.game-shell .selected-question.unselected-question{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 6px;max-height:none;flex-wrap:nowrap}
+.game-shell .unselected-question .selected-question-text{flex:1;min-width:0;overflow:visible}
+.game-shell .unselected-question .confirm-ask{width:auto;min-height:30px;padding:5px 8px;white-space:nowrap}
+.game-shell .ask-wait{font-size:13px;line-height:1.35;background:#e9f2f2;padding:7px;border-radius:6px;flex:none;max-height:95px;overflow:auto}
+.game-shell .wrong-indicator{font-size:10px;color:#b0404a;margin-left:2px}
+.game-shell .board-card.selected{outline:3px solid #c88916;outline-offset:-3px}
+.game-shell .board-card.selected .card-top{background:#ffedc8}
+.game-shell .board-card.selected .card-top b{color:#754900}
+.game-shell .result-figure-panel{min-width:0;min-height:0;overflow:hidden}
+.game-shell .result-figure{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;width:min(100%,440px);height:clamp(180px,44dvh,420px);margin:0 auto;overflow:hidden}
+.game-shell .result-figure svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0}
+.game-shell.result-shell .match-layout{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start}
+.game-shell.result-shell .round-status{position:static}
+.game-shell .result-details>h2{margin:10px 0}
+.result-board-review{margin-top:12px}.result-board-review summary{cursor:pointer;color:#176b76;font-weight:650}
+.result-mini-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}
+.result-mini-grid>div{border:1px solid #d3dee4;border-radius:5px;min-width:0;text-align:center;font-size:12px}
+.result-mini-grid svg{display:block;width:100%;height:auto;max-height:120px}
+.result-mini-grid .true-result-card{border:2px solid #137c79;background:#e1f4e7}
+@media(min-width:900px) and (min-height:560px) and (orientation:landscape){
+ .round-active .detective-shell .match-layout{grid-template-columns:minmax(0,1fr) clamp(326px,30vw,460px)}
+ .round-active .game-shell .host-current .latest-feedback{flex:0 1 auto}
+}
+@media(max-width:899px),(max-height:559px),(orientation:portrait){
+ .game-shell.result-shell .match-layout{grid-template-columns:1fr}
+ .round-active .game-shell .round-status:has(.round-notice){position:sticky;top:0;left:auto;right:auto}
+}
+
+.game-shell .team-info{position:relative;font-size:11px;color:#c3e2e1}
+.game-shell .team-info summary{cursor:pointer;white-space:nowrap}
+.game-shell .team-list{position:absolute;right:0;top:100%;z-index:6;display:flex;flex-direction:column;gap:5px;width:max-content;max-width:240px;padding:7px;border:1px solid #cadbdf;border-radius:8px;background:#fff;box-shadow:0 4px 12px #122c4040;color:#203f50}
+.game-shell .team-list .player-pill{font-size:12px}
+
+/* Solo V0.1.5 — visible switches, a height-led 4×4 board, native sketch targets. */
+.game-shell .board-tools .view-tools{gap:7px;align-items:center}
+.view-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
+.switch-group{display:inline-flex;flex-wrap:nowrap;align-items:stretch;min-width:0;gap:2px;padding:3px;border:1px solid #bdcdd4;border-radius:9px;background:#eaf0f3}
+.switch-group .segment,.game-shell .board-tools .switch-group .segment{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:31px;padding:5px 10px;margin:0;border:1px solid transparent;border-radius:6px;background:transparent;box-shadow:none;color:#39566a;font-size:13px;font-weight:650;line-height:1.1;white-space:nowrap;cursor:pointer}
+.switch-group .segment.is-on,.game-shell .board-tools .switch-group .segment.is-on{background:#137c79;color:#fff;border-color:#137c79;box-shadow:0 1px 3px #163e4b28}
+.switch-group .segment:disabled,.game-shell .board-tools .switch-group .segment:disabled{opacity:.44;cursor:not-allowed}
+.switch-group .segment:focus-visible{outline:2px solid #bf861f;outline-offset:1px}
+.game-shell .board-tools .draft-trigger{background:#fff;border:1px solid #a5bcc8;color:#1e576b}
+.game-shell .board-tools .filter-tools{gap:4px}
+.game-shell .detective-controls .question{font-size:clamp(16px,1.4vw,22px);line-height:1.3;padding:7px 9px;gap:7px}
+.game-shell .detective-controls .selected-question-text{font-size:clamp(16px,1.35vw,20px);line-height:1.35}
+.game-shell .detective-controls .selected-question-text p{font-size:clamp(14px,1.1vw,18px);line-height:1.35}
+.game-shell .detective-controls .guess-hint{font-size:clamp(13px,1.05vw,16px)}
+.game-shell .detective-controls .guess-selection{font-size:clamp(15px,1.15vw,18px)}
+.game-shell .detective-controls .guess-actions button{font-size:clamp(15px,1.15vw,18px)}
+.game-shell .detective-controls .guess-actions .submit-guess{font-size:clamp(16px,1.25vw,20px)}
+.sketch-box{max-width:650px;padding:12px 16px}
+.sketch-box .modal-heading{margin-bottom:6px}
+.sketch-box .sketch-tools{gap:6px;justify-content:center}
+.sketch-box .sketch-tools button{min-height:34px;padding:6px 12px;margin:0}
+.sketch-box .red-pen.active-pen{background:#dc3b44;color:white}
+.sketch-box .blue-pen.active-pen{background:#2563ce;color:white}
+.sketch-box .sketch-instructions{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:7px 0;font-size:14px;line-height:1.25;color:#294a60}
+.sketch-box .sketch-instructions span{white-space:nowrap;color:#59717f}
+.sketch-box .scratch-figure{display:flex;align-items:center;justify-content:center;margin:0}
+.sketch-canvas{position:relative;isolation:isolate;width:min(100%,520px,calc(57dvh * var(--sketch-ratio)));margin:0 auto;overflow:visible;touch-action:manipulation}
+.sketch-canvas>svg{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;pointer-events:none}
+.sketch-canvas .sketch-point{position:absolute;z-index:1;width:5%;height:auto;aspect-ratio:1;min-width:0;min-height:0;margin:0;padding:0;transform:translate(-50%,-50%);border:1px solid transparent;border-radius:50%;background:transparent;box-shadow:none;display:grid;place-items:center;cursor:crosshair;touch-action:manipulation}
+.sketch-canvas .sketch-point span{display:block;width:36%;height:36%;background:#7d95a6;border:1px solid #fff;border-radius:50%;pointer-events:none}
+.sketch-canvas .sketch-point:hover,.sketch-canvas .sketch-point:focus-visible{background:#c8e8e3;border-color:#137c79;outline:none}
+.sketch-canvas .sketch-point:hover span,.sketch-canvas .sketch-point:focus-visible span{background:#137c79}
+.sketch-canvas .sketch-point.is-picked{z-index:2;border:2px solid #dc3b44;background:#fff8}
+.sketch-canvas .sketch-point.is-picked span{width:50%;height:50%;background:#dc3b44}
+.sketch-canvas .sketch-point.is-picked.blue-point{border-color:#2563ce}
+.sketch-canvas .sketch-point.is-picked.blue-point span{background:#2563ce}
+.sketch-box .sketch-note{display:block;margin-top:8px;text-align:center;font-size:12px}
+@media(min-width:900px) and (min-height:560px) and (orientation:landscape){
+ /* Subtract toolbar/chrome and the four rows of card labels from usable height.
+    Width is capped so right-hand controls retain at least 350px on narrow desktops. */
+ .round-active .detective-shell .match-layout{grid-template-columns:clamp(370px,calc(100dvh - 185px),calc(100% - 358px)) minmax(0,1fr)}
+ .game-shell .detective-controls .question-menu{flex:1 1 0}
+ .game-shell .detective-shell .card-top button{flex:0 1 38px;min-width:24px}
+ .game-shell .detective-shell .card-top b{flex:none}
+ .game-shell .detective-shell .board-tools .view-tools{flex-wrap:nowrap}
+}
+@media (min-width:900px) and (max-width:1100px) and (orientation:landscape){
+ .game-shell .detective-controls .question{font-size:16px;padding:6px 7px}
+ .game-shell .detective-controls .selected-question-text{font-size:15px}
+ .game-shell .detective-controls .selected-question-text p{font-size:13px}
+ .game-shell .detective-shell .board-tools .switch-group .segment{padding:4px 6px;font-size:12px}
+ .game-shell .detective-shell .board-tools .draft-trigger{padding:5px 6px;font-size:12px}
+ .game-shell .detective-shell .board-tools .view-tools{gap:4px}
+}
+@media(max-height:650px){
+ .sketch-box{padding:10px 12px}
+ .sketch-box .sketch-instructions{font-size:13px}
+ .game-shell .detective-controls .question{padding:5px 7px}
+ .game-shell .detective-controls .guess-panel{padding:6px;gap:3px}
+ .game-shell .detective-controls .guess-hint{line-height:1.2}
+ .game-shell .detective-controls .guess-actions button{min-height:28px;padding:4px 3px}
+}
+@media(max-width:420px){
+ .view-controls{gap:4px}
+ .switch-group .segment,.game-shell .board-tools .switch-group .segment{padding:5px 7px}
+ .sketch-box .modal-heading h2{font-size:18px}
+ .sketch-box .sketch-instructions{font-size:12px}
+}
+
+/* V0.1.6 — independent 3D and orthographic draft sheets, visible only by the user's action. */
+.sketch-box .sketch-tabs{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;margin:0 auto 8px;justify-content:center}
+.sketch-box .sketch-tabs .segment{min-height:32px;padding:5px 10px}
+.sketch-box .sketch-tools .switch-group .segment{min-height:28px;padding:4px 10px}
+.sketch-box.sketch-overview{max-width:1040px}
+.sketch-panels{min-width:0}
+.sketch-panels.three-views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sketch-panel{min-width:0;border:1px solid #dae4e8;border-radius:10px;padding:6px 8px;background:#f7f9fa}
+.sketch-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.sketch-panel-heading h3{font-size:17px;margin:0;color:#29475b}
+.sketch-panel-heading .row{gap:4px}
+.sketch-panel-heading button{padding:4px 7px;min-height:28px;font-size:12px;margin:0}
+.sketch-panel .sketch-instructions{margin:4px 0;min-height:18px;font-size:13px}
+.sketch-panel .sketch-instructions b{font-weight:550}
+.sketch-panel .sketch-canvas{width:min(100%,480px,calc(50dvh * var(--sketch-ratio)))}
+.sketch-panel .planar-canvas .sketch-point{width:9%}
+.sketch-panel .planar-canvas .sketch-point span{width:30%;height:30%}
+.sketch-panel .planar-canvas .sketch-point.is-picked span{width:44%;height:44%}
+.three-views .sketch-panel .sketch-instructions{align-items:flex-start;gap:3px;flex-wrap:wrap}
+.three-views .sketch-canvas{width:min(100%,calc(48dvh * var(--sketch-ratio)))}
+.relation-reveal{margin:8px auto 0;width:min(100%,440px);padding:11px 14px;background:#eaf4f1;border:1px solid #c9dfd8;border-radius:10px;color:#234e46}
+.relation-reveal small{font-size:13px;color:#4b6f65}
+.relation-reveal h3{font-size:clamp(20px,2vw,28px);line-height:1.3;margin:4px 0}
+.relation-reveal p{font-size:14px;line-height:1.45;margin:5px 0}
+.relation-reveal .relation-point{font-weight:650;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.relation-reveal .relation-point math{font-size:1.25em}
+.relation-reveal .relation-note{font-size:13px}
+@media(max-width:680px){
+ .sketch-panels.three-views{grid-template-columns:1fr}
+ .three-views .sketch-canvas{width:min(100%,330px)}
+ .sketch-box .sketch-tabs .segment{padding:5px 7px;font-size:12px}
+}
+@media print{.relation-reveal{break-inside:avoid;width:auto;margin:6px 0;padding:5px 8px}.relation-reveal h3{font-size:16px}.relation-reveal p{font-size:12px}}
+
+.sketch-canvas .sketch-point.is-drawn span{width:52%;height:52%;background:#dc3b44}
+.sketch-canvas .sketch-point.is-drawn.blue-point span{background:#2563ce}
+
+/* V0.1.7 — always-present scratch workspace; never cover timed question or answer controls. */
+.game-shell .host-workspace{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:6px}
+.game-shell .host-workspace .panel-heading{gap:4px}
+.game-shell .host-workspace .panel-heading h2{font-size:18px}
+.game-shell .host-workspace .view-controls{gap:4px}
+.game-shell .host-workspace .board-tools .switch-group .segment{padding:5px 7px;font-size:13px}
+.game-shell .host-drawing-tools{min-width:0}
+.scratch-toolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;border-top:1px solid #dbe5e9;padding:6px 0 2px}
+.scratch-label{font-size:14px;font-weight:700;color:#29475b;white-space:nowrap}
+.scratch-toolbar .sketch-tools{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;margin:0}
+.scratch-toolbar .sketch-tools button{min-height:30px;padding:5px 9px;font-size:12px;margin:0}
+.scratch-toolbar .switch-group{padding:2px}
+.scratch-toolbar .switch-group .segment{min-height:26px;padding:4px 7px}
+.scratch-toolbar .red-pen.active-pen{background:#dc3b44;color:#fff}
+.scratch-toolbar .blue-pen.active-pen{background:#2563ce;color:#fff}
+.scratch-toolbar .sketch-note{font-size:11px;line-height:1.3;color:#59717f}
+.host-source-row{display:grid;min-width:0;min-height:0;gap:6px}
+.host-source-row.source-image{grid-template-columns:minmax(0,1fr)}
+.host-source-row.source-data{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}
+.host-source{display:flex;flex-direction:column;min-height:0;min-width:0;align-items:stretch}
+.game-shell .host-workspace .host-figure{flex:1;flex-direction:column;justify-content:center;min-height:0;gap:5px;overflow:hidden}
+.game-shell .host-workspace .source-image .host-figure svg{width:100%;height:100%;max-width:100%;min-height:0;max-height:none}
+.game-shell .host-workspace .source-data .host-figure .eq-card{width:100%;padding:6px;gap:16px;min-height:0}
+.game-shell .host-workspace .source-data .host-figure .eq-card math{font-size:clamp(15px,1.5vw,24px)}
+.game-shell .host-workspace .source-data .host-figure .eq-card .eq{flex-wrap:wrap;gap:5px;line-height:1.15}
+.game-shell .host-workspace .source-data .eq-note{font-size:12px;line-height:1.4;text-align:center;flex:none}
+.points-card{display:grid;gap:10px;width:100%;max-width:320px;padding:8px}
+.points-line{display:grid;grid-template-columns:1fr;gap:5px;padding:10px;background:#f6f8f9;border:1px solid #d9e4e8;border-radius:8px;text-align:center}
+.points-line.red{color:#c13840}
+.points-line.blue{color:#205dbd}
+.points-line b{font-size:14px}
+.points-line math{font-size:clamp(18px,1.6vw,25px);line-height:1.15}
+.host-workspace .sketch-panel,.detective-scratch .sketch-panel{display:flex;flex-direction:column;gap:3px;min-width:0;min-height:0;padding:5px}
+.host-workspace .sketch-panel-heading,.detective-scratch .sketch-panel-heading{gap:2px}
+.host-workspace .sketch-panel-heading h3,.detective-scratch .sketch-panel-heading h3{font-size:14px;white-space:nowrap;line-height:1.2}
+.sketch-panel-heading .axis-label{font-size:12px;color:#637a87}
+.sketch-panel-heading .axis-label .tex{vertical-align:middle}
+.host-workspace .sketch-panel-heading .row,.detective-scratch .sketch-panel-heading .row{gap:3px}
+.host-workspace .sketch-panel-heading button,.detective-scratch .sketch-panel-heading button{font-size:11px;padding:3px 5px;min-height:26px;white-space:nowrap}
+.sketch-status{font-size:11px;text-align:center;line-height:1.15;color:#537385;min-height:13px;flex:none}
+.host-workspace .three-views,.detective-scratch .three-views{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.host-workspace .three-views .sketch-canvas{width:min(100%,calc(26dvh * var(--sketch-ratio)),215px)}
+.host-workspace .source-data .sketch-panel .sketch-canvas{width:min(100%,calc(44dvh * var(--sketch-ratio)),390px)}
+.host-workspace .sketch-panel .scratch-figure,.detective-scratch .scratch-figure{display:flex;align-items:center;justify-content:center}
+.host-workspace .planar-canvas .sketch-point,.detective-scratch .planar-canvas .sketch-point{width:13%}
+.host-workspace .planar-canvas .sketch-point span,.detective-scratch .planar-canvas .sketch-point span{width:34%;height:34%}
+.host-workspace .planar-canvas .sketch-point.is-picked span,.detective-scratch .planar-canvas .sketch-point.is-picked span{width:48%;height:48%}
+.host-workspace .planar-canvas .sketch-point.is-drawn span,.detective-scratch .planar-canvas .sketch-point.is-drawn span{width:52%;height:52%}
+.game-shell .board-area.detective-workspace{gap:8px}
+.board-stage{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}
+.scratch-jump{color:#376778;font-size:12px;text-align:center;flex:none;line-height:1.3;text-decoration:none}
+.scratch-jump:hover{text-decoration:underline}
+.detective-scratch{border-top:1px solid #d3e2e7;margin-top:6px;padding:5px 0 8px;scroll-margin:5px;flex:none}
+.detective-drafts{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.detective-drafts>[data-sheet="space"] .sketch-canvas{width:min(100%,340px,calc(44dvh * var(--sketch-ratio)))}
+.detective-scratch .three-views .sketch-canvas{width:min(100%,215px)}
+@media(min-width:900px) and (min-height:560px) and (orientation:landscape){
+ .round-active .host-shell .match-layout{grid-template-columns:minmax(0,55fr) minmax(0,45fr)}
+ .round-active .host-shell .host-workspace{overflow-y:auto;scrollbar-width:thin;grid-template-rows:auto auto minmax(180px,1fr) auto}
+ .round-active .host-workspace .source-data .sketch-panel .scratch-figure{flex:1;min-height:0;container-type:size}
+ .round-active .host-workspace .source-data .sketch-panel .sketch-canvas{width:min(100%,calc(100cqh * var(--sketch-ratio)),390px)}
+ .round-active .detective-shell .board-area.detective-workspace{overflow-y:auto;scrollbar-width:thin;scrollbar-gutter:stable;overscroll-behavior:contain}
+ .round-active .detective-workspace .board-stage{flex:0 0 100%;min-height:0}
+ .round-active .detective-workspace .board-grid{min-height:0;flex:1}
+ .round-active .host-workspace .source-data .points-card{gap:5px}
+ .round-active .host-workspace .source-data .points-line{padding:5px;gap:2px}
+}
+@media(min-width:900px) and (max-width:1100px) and (orientation:landscape){
+ .game-shell .host-workspace .panel-heading{align-items:flex-start}
+ .game-shell .host-workspace .panel-heading h2{font-size:16px}
+ .game-shell .host-workspace .board-tools .switch-group .segment{padding:4px 5px;font-size:12px}
+ .host-workspace .sketch-panel-heading h3,.detective-scratch .sketch-panel-heading h3{font-size:13px}
+ .game-shell .host-current .current-question h3{font-size:clamp(21px,2.1vw,27px)}
+}
+@media(max-width:899px),(max-height:559px),(orientation:portrait){
+ .game-shell .host-workspace{grid-template-rows:auto auto auto auto}
+ .game-shell .host-workspace .source-image .host-figure svg{height:auto;max-height:46dvh}
+ .game-shell .host-workspace .source-data .host-figure{overflow:visible}
+ .host-workspace .source-data .sketch-panel .sketch-canvas{width:min(100%,400px)}
+ .host-workspace .three-views .sketch-canvas{width:min(100%,215px)}
+ .game-shell .host-shell .match-layout,.game-shell .detective-shell .match-layout{grid-template-columns:1fr}
+}
+@media(max-width:540px){
+ .host-source-row.source-data{grid-template-columns:1fr}
+ .host-workspace .three-views,.detective-scratch .three-views{grid-template-columns:1fr}
+ .host-workspace .three-views .sketch-canvas,.detective-scratch .three-views .sketch-canvas{width:min(100%,310px)}
+}
+
+/* V0.1.8 — zoom in place, using only the left column of the timed workspace. */
+.game-shell .focus-source-btn{margin:0 0 0 auto;padding:5px 9px;min-height:30px;white-space:nowrap;font-size:13px;background:#e5eff3;color:#1c5368}
+.game-shell .host-workspace .panel-heading .board-tools{margin-left:auto}
+.game-shell .sketch-panel-heading .sheet-zoom{font:inherit;font-size:inherit;font-weight:700;color:#29475b;margin:0;padding:3px 2px;background:transparent;box-shadow:none;line-height:1.2;min-height:26px;white-space:nowrap;border-radius:4px}
+.game-shell .sketch-panel-heading .sheet-zoom:hover{background:#e1eef2;color:#137c79}
+.game-shell .sketch-panel-heading .sheet-zoom span[aria-hidden]{font-weight:500;color:#137c79;font-size:13px}
+.game-shell .board-card .card-top .mark{flex:0 1 38px;min-width:23px}
+.game-shell .focused-workspace{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;overflow:auto}
+.focus-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none}
+.focus-heading h2{font-size:clamp(19px,1.75vw,27px);margin:0;color:#183b51}
+.game-shell .focus-return{font-size:14px;margin:0;min-height:36px;padding:6px 11px;white-space:nowrap;background:#deebef;color:#22536a}
+.focus-tabs{flex-wrap:wrap;align-self:flex-start;flex:none}
+.focus-tabs .segment{padding:6px 9px;min-height:32px}
+.focus-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:none}
+.focus-controls .row{gap:4px}
+.focus-controls button{font-size:13px;min-height:30px;margin:0;padding:5px 9px}
+.focus-marks .mark-x{background:#fce8e8;color:#a8313b}
+.focus-marks .mark-o{background:#e0f0eb;color:#16756a}
+.focus-marks .mark-x.active{background:#b14049;color:white}
+.focus-marks .mark-o.active{background:#137c79;color:white}
+.focus-figure{flex:1;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px}
+.focus-figure svg{width:100%;height:auto;max-width:100%;max-height:70dvh;display:block;min-width:0;min-height:0}
+.focus-figure .eq-note{font-size:14px;line-height:1.4}
+.focus-figure .eq-card{width:100%;gap:24px;padding:12px}
+.focus-figure .eq-card math{font-size:clamp(25px,3.2vw,43px)}
+.focus-figure .points-card{width:min(100%,440px);max-width:none}
+.focus-figure .points-line{padding:12px}
+.focus-figure .points-line math{font-size:clamp(24px,2.8vw,38px)}
+.focus-note{flex:none;text-align:center;font-size:12px}
+.focus-drawing{display:flex;flex:1;min-height:0;min-width:0}
+.focus-drawing .sketch-panel{width:100%;flex:1;display:flex;flex-direction:column;min-height:0;padding:8px;gap:4px}
+.focus-drawing .sketch-panel-heading h3{font-size:17px}
+.focus-drawing .sketch-panel-heading button{min-height:32px;font-size:13px;padding:6px 9px}
+.focus-drawing .scratch-figure{flex:1;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center}
+.focus-drawing .sketch-canvas{width:min(100%,calc(66dvh * var(--sketch-ratio)),800px)}
+.focus-drawing .sketch-status{font-size:13px}
+@media(min-width:900px) and (min-height:560px) and (orientation:landscape){
+ .round-active .game-shell .match-layout>.focused-workspace{display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin}
+ .round-active .game-shell .focused-workspace .focus-figure.is-image{min-height:150px;flex:1 1 0}
+ .round-active .game-shell .focused-workspace .focus-figure.is-image svg{width:100%;height:100%;max-height:none;flex:1 1 0}
+ .round-active .game-shell .focused-workspace .focus-drawing{min-height:170px;flex:1 1 0}
+ .round-active .game-shell .focused-workspace .focus-drawing .scratch-figure{container-type:size}
+ .round-active .game-shell .focused-workspace .focus-drawing .sketch-canvas{width:min(100%,calc(100cqh * var(--sketch-ratio)),800px)}
+}
+@media(max-width:1100px){
+ .game-shell .board-card .card-top{gap:1px;padding:0 1px}
+ .game-shell .host-workspace .panel-heading .board-tools{margin-left:0}
+}
+@media(max-width:899px),(max-height:559px),(orientation:portrait){
+ .focus-drawing .sketch-canvas{width:min(100%,500px,calc(62dvh * var(--sketch-ratio)))}
+}
+
+/* V0.1.9 — independent print preview, vector math and non-overlapping report layout. */
+body.report-open header,body.report-open main,body.report-open footer{display:none!important}
+body.report-open{overflow:auto!important;height:auto!important;display:block!important}
+#print-report[hidden]{display:none!important}
+#print-report{width:min(100%,940px);margin:0 auto;color:#172b40}
+.report-toolbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 18px;background:#eef3f6;border-bottom:1px solid #c9d9df}
+.report-toolbar button{margin:0}
+#report-status{font-size:14px;flex:1}
+.report-content{background:#fff;margin:16px;padding:28px;overflow-wrap:anywhere}
+.report-content h1{font-size:clamp(22px,3vw,30px);line-height:1.4}
+.report-person{color:#37556a}
+.print-round{border-top:1px solid #cbdce3;margin-top:24px;padding-top:16px}
+.print-round h2{font-size:20px;break-after:avoid}
+.print-round p,.print-round li{font-size:15px;line-height:1.6}
+.print-round li{margin:.25em 0}
+.print-visual{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:14px;align-items:center;margin:12px 0;break-inside:avoid}
+.print-figure{float:none;margin:0;width:100%;min-width:0}
+.print-figure svg{display:block;width:100%;height:auto}
+.print-visual .relation-reveal{margin:0;width:auto;min-width:0;overflow-wrap:anywhere}
+svg.print-tex{display:inline-block;vertical-align:-.08em;max-width:none;flex:none}
+@media screen and (max-width:540px){
+ .report-toolbar{gap:8px;padding:10px}
+ #report-status{order:3;flex:0 0 100%}
+ .report-content{margin:8px;padding:15px}
+ .print-visual{grid-template-columns:1fr}
+ .print-figure{max-width:230px;margin:auto}
+}
+@page{size:A4;margin:14mm}
+@media print{
+ body.report-open{background:white;color:black;overflow:visible!important;height:auto!important}
+ body.report-open #print-report{display:block!important;width:100%;max-width:none;margin:0;background:white}
+ .report-toolbar{display:none!important}
+ .report-content{margin:0;padding:0;background:white}
+ .report-content h1{font-size:20px}
+ .print-round{break-inside:avoid;margin-top:14px;padding-top:10px}
+ .print-round h2{font-size:16px}
+ .print-round p,.print-round li{font-size:12px}
+ .print-visual{grid-template-columns:minmax(0,145px) minmax(0,1fr);gap:12px;margin:6px 0}
+ .print-visual .relation-reveal{margin:0}
+ .print-figure{float:none}
+ .print-visual,.relation-reveal{break-inside:avoid}
+}
+
+/* V0.2.0 — a separate magnifier at the bottom-right of every detective card. */
+.game-shell .board-card{position:relative;isolation:isolate}
+.game-shell .board-card .card-top .card-number{display:flex;align-items:center;justify-content:center;gap:1px;white-space:nowrap;min-width:0;font-size:12px}
+.game-shell .board-card .card-number .wrong-indicator{font-size:9px;margin:0}
+.game-shell .board-card>.card-zoom{position:absolute;right:2px;bottom:2px;z-index:2;display:grid;place-items:center;width:22px;height:22px;min-width:22px;min-height:22px;margin:0;padding:0;border:1px solid #a6c0ca;border-radius:5px;background:#f8fcfd;color:#236574;box-shadow:0 1px 2px #153b5320;cursor:pointer}
+.game-shell .board-card>.card-zoom svg{display:block;width:15px;height:15px;max-width:15px;max-height:15px;pointer-events:none}
+.game-shell .board-card>.card-zoom:not(:disabled):hover,.game-shell .board-card>.card-zoom:focus-visible{background:#d7eeee;color:#125e63;border-color:#137c79;outline:2px solid #137c79;outline-offset:-2px}
+.game-shell .board-card>.card-zoom:disabled{opacity:.4;cursor:not-allowed}
+.game-shell .board-card.marked-x>.card-zoom:not(:disabled){opacity:.9}
+/* Leave a small corner for the icon without masking any equation symbols.
+   Its absolute positioning does not consume a grid row. */
+.game-shell .board-card .card-image:has(.eq-card){padding-bottom:24px}
+.game-shell .board-card .card-image .eq-card{gap:3px}
+@media(max-width:1100px),(max-height:760px){
+ .game-shell .board-card>.card-zoom{width:19px;height:19px;min-width:19px;min-height:19px}
+ .game-shell .board-card>.card-zoom svg{width:13px;height:13px;max-width:13px;max-height:13px}
+ .game-shell .board-card .card-image:has(.eq-card){padding-bottom:21px}
+ .game-shell .board-card .card-image .eq-card{gap:2px;padding:1px}
+}

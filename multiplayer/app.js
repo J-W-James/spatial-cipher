@@ -1,19 +1,25 @@
 import {config} from './config.js';
+import {renderGame} from './game-ui.js';
+import {dashboardHTML,rankingCSV} from './manager-ui.js';
+import {DEFAULT_TIMING,TIMING_FIELDS,validTiming,fmtTime,matchMax} from './timing.js';
 const role = new URLSearchParams(location.search).get('role') || 'player';
 const app = document.querySelector('#app');
 const roles = ['teacher','player','display'];
 const root = location.pathname;
 const link = r => root+'?role='+r;
 const E = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const stateName = {lobby:'等待入場',running:'分組完成',paused:'暫停',ended:'已結束'};
+const stateName = {lobby:'等待入場',running:'對戰進行',paused:'暫停',ended:'已結束'};
 const roomKey='sc-m01-room-'+role;
 let db, room, myself, channels=[], poll, pending=false, connection='連線中', notice='', error='', displayURL='', generation=0;
+let gameState=null, gameOverview=[], gameSeq=0, gameQueued, roomQueued, clockOffset=0, tickLast=0, scope='basic', timing={...DEFAULT_TIMING}, overviewOffset=0, tournament=null, planned=3, lastMove=0;
 const rpc = async (name,args={}) => {const {data,error}=await db.rpc(name,args);if(error)throw Error(error.message);return data};
 const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=e=>{e.preventDefault();run(fn)}};
 async function run(fn){if(pending)return;pending=true;error='';notice='';try{await fn()}catch(e){error=e.message||String(e)}finally{pending=false;render()}}
 function errorHTML(){return (error?'<p class="error" role="alert">'+E(error)+'</p>':'')+(notice?'<p role="status">'+E(notice)+'</p>':'')}
 function render(){
  if(!db)return;
+ document.body.classList.add('role-'+role);
+ document.body.classList.toggle('round-active',!!(role==='player'&&room&&gameState&&room.status!=='ended'&&!['aborted','match_end','round_end'].includes(gameState.phase)));
  if(!room){
   if(role==='teacher'){
    if(!myself){app.innerHTML='<article><h1>教師賽事管理</h1><p>使用已授權的教師帳號登入。</p>'+errorHTML()+'<form id="login"><label for="email">電子郵件</label><input id="email" type="email" autocomplete="username" required><label for="password">密碼</label><input id="password" type="password" autocomplete="current-password" required><button>登入</button></form><a href="'+link('player')+'">返回學生入口</a></article>';
@@ -30,32 +36,50 @@ function render(){
   }else app.innerHTML='<article><h1>教室轉播</h1>'+errorHTML()+'<p>請使用教師管理頁提供的專用轉播連結。</p></article>';
   return;
  }
+ if(role==='player'&&gameState&&gameState.matchNo===room.match_no){
+  renderGame(app,gameState,room,{send:sendMove,render,errorHTML,connection});
+  if(room.status==='ended'||gameState.phase==='aborted'){
+   const b=document.createElement('button');b.className='secondary';b.textContent='返回入場頁';b.onclick=()=>run(async()=>detach());app.append(b)
+  }
+  updateClock();return
+ }
  const roster=room.roster||[], ready=roster.filter(p=>p.ready).length, groups=[...new Set(roster.map(p=>p.group).filter(Boolean))].sort((a,b)=>a-b);
  const me=roster.find(p=>p.alias_id===myself?.alias_id);
  const nameCard=p=>'<div class="person '+(p.ready?'ready':'')+'"><strong>'+E(p.name)+'</strong><br><small>'+E(p.bio)+' · '+(p.ready?'已準備':'未準備')+'</small></div>';
  const rosterHTML=groups.length?'<div class="grid">'+groups.map(g=>'<div class="group"><h3>第 '+g+' 組</h3>'+roster.filter(p=>p.group===g).map(nameCard).join('')+'</div>').join('')+'</div>':'<div class="grid">'+roster.map(nameCard).join('')+'</div>';
  const overview='<article><div class="row"><h1>'+E(room.name)+'</h1><span class="status">'+E(stateName[room.status])+'</span></div><span class="muted">'+E(connection)+'</span><div class="code">'+E(room.code)+'</div><p class="stat">'+roster.length+' / '+room.capacity+' 人入場 · '+ready+' 人準備</p><div class="progress"><div style="width:'+100*ready/room.capacity+'%"></div></div>'+errorHTML()+'</article>';
  if(role==='teacher'){
-  const allowed={lobby:['start','end'],running:['pause','end'],paused:['resume','end'],ended:[]}[room.status];
-  const labels={start:'鎖房並隨機分組',pause:'暫停',resume:'繼續',end:'結束房間'};
-  app.innerHTML='<div class="layout"><div>'+overview+'<article><h2>賽事控制</h2><div class="row">'+allowed.map(a=>'<button data-action="'+a+'" class="control '+(a==='end'?'danger':'')+'">'+labels[a]+'</button>').join('')+'</div><p class="muted">此版只演練入場、準備、隨機 4～5 人分組與同步狀態，尚未開始答題。</p><div class="row"><button id="project" class="secondary">取得大螢幕連結</button><button id="back" class="secondary">返回房間清單</button></div>'+(displayURL?'<p><a target="_blank" rel="noopener noreferrer" href="'+E(displayURL)+'">在新分頁開啟轉播</a></p><button id="copy" class="secondary">複製轉播連結</button>':'')+'</article></div><article><h2>'+ (groups.length?'已分組':'入場名單')+'</h2>'+rosterHTML+'</article></div>';
-  document.querySelectorAll('.control').forEach(b=>b.onclick=()=>{const p_action=b.dataset.action;if(p_action==='end'&&!confirm('確定結束此房間？'))return;run(async()=>{await rpc('sc_control_room',{p_room:room.id,p_action});await refresh()})});
+  const first=room.status==='lobby',advance=room.status==='running'&&tournament?.allFinished&&room.match_no>0&&room.match_no<room.match_limit;
+  const configVisible=first||advance;
+  const controls=(configVisible?'<button data-action="start" class="control">'+(first?'鎖房並開始第 1 場':'重新分組，開始第 '+(room.match_no+1)+' 場')+'</button>':'')+
+   (room.status==='running'&&!tournament?.allFinished?'<button data-action="pause" class="control secondary">暫停</button>':'')+
+   (room.status==='paused'?'<button data-action="resume" class="control">繼續</button>':'')+
+   (room.status!=='ended'?'<button data-action="end" class="control danger">'+(tournament?.allFinished?'結算並結束賽事':'結束賽事')+'</button>':'');
+  const settings=(first?'<label for="planned">預定場數</label><select id="planned">'+[1,2,3,4].map(n=>'<option value="'+n+'" '+(planned===n?'selected':'')+'>'+n+' 場</option>').join('')+'</select>':'')+
+    '<label for="scope">本場直線組合（固定 8 題）</label><select id="scope" class="room-scope">'+[['basic','基本 × 基本'],['mixed','基本 × 進階'],['advanced','進階 × 進階']].map(([v,label])=>'<option value="'+v+'" '+(scope===v?'selected':'')+'>'+label+'</option>').join('')+'</select><div class="timing-fields">'+TIMING_FIELDS.map(f=>'<label>'+f.label+'（秒）<input type="number" min="'+f.min+'" max="'+f.max+'" step="1" data-time="'+f.key+'" value="'+timing[f.key]+'"></label>').join('')+'</div><p class="muted" id="match-max">'+(validTiming(timing)?'五人組最長 '+fmtTime(matchMax(timing))+'（另預留 1 分鐘結算）':'時間設定不合法')+'</p>';
+  app.innerHTML='<div class="tournament-admin"><div>'+overview+'<article><h2>賽事控制</h2>'+(configVisible?settings:'')+'<div class="row">'+controls+'</div><p class="muted">每組 4～5 人，每人輪流主持。每場完成才計入總分；下一場重新隨機分組。</p><div class="row"><button id="project" class="secondary">取得大螢幕連結</button><button id="back" class="secondary">返回房間清單</button>'+(tournament?.completed?.length?'<button id="csv" class="secondary">下載成績 CSV</button>':'')+'</div>'+(displayURL?'<p><a target="_blank" rel="noopener noreferrer" href="'+E(displayURL)+'">在新分頁開啟轉播</a></p><button id="copy" class="secondary">複製轉播連結</button>':'')+'</article></div><div>'+(tournament?.matchNo?dashboardHTML(tournament,room):'<article><h2>入場名單</h2>'+rosterHTML+'</article>')+'</div></div>';
+  const selector=document.querySelector('#scope');if(selector)selector.onchange=()=>scope=selector.value;
+  const plans=document.querySelector('#planned');if(plans)plans.onchange=()=>planned=Number(plans.value);
+  document.querySelectorAll('[data-time]').forEach(x=>x.oninput=()=>{timing[x.dataset.time]=Number(x.value);const hint=document.getElementById('match-max');if(hint)hint.textContent=validTiming(timing)?'五人組最長 '+fmtTime(matchMax(timing))+'（另預留 1 分鐘結算）':'時間設定不合法，請檢查數值。'});
+  document.querySelectorAll('.control').forEach(b=>b.onclick=()=>{const p_action=b.dataset.action;if(p_action==='end'&&!confirm(tournament?.allFinished?'結算並結束此次賽事？':'確定提前結束？未完成的場次不計入累計分。'))return;run(async()=>{if(p_action==='start'){if(!validTiming(timing))throw Error('時間設定不合法');await rpc('sc_mp_start_match',{p_room:room.id,p_expected_match:room.match_no,p_matches:first?planned:room.match_limit,p_scope:scope,p_prep:timing.prep,p_ask:timing.ask,p_answer:timing.answer,p_guess:timing.guess,p_round_seconds:timing.round,p_reveal:timing.reveal})}else{await rpc('sc_mp_control_v03',{p_room:room.id,p_match:room.match_no,p_action})}await refresh();await refreshGame()})});
   bind('project',async()=>{let token=await rpc('sc_display_token',{p_room:room.id});displayURL=new URL(link('display')+'#token='+encodeURIComponent(token),location.href).href});
   bind('copy',async()=>{await navigator.clipboard.writeText(displayURL);notice='已複製'});
+  bind('csv',async()=>{const url=URL.createObjectURL(new Blob([rankingCSV(tournament,room)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Spatial-Cipher-'+room.code+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)});
   bind('back',async()=>{detach();await loadRooms()});
  }else if(role==='display'){
-  app.innerHTML=overview+'<article><h2>'+ (groups.length?'分組名單':'入場狀態')+'</h2>'+rosterHTML+'</article>';
+  app.innerHTML='<div class="broadcast-header"><div><span class="muted">空間解密｜賽事轉播</span><h1>'+E(room.name)+'</h1></div><div><span class="status">'+E(stateName[room.status])+'</span><strong class="broadcast-code">'+E(room.code)+'</strong></div></div>'+(tournament?.matchNo?dashboardHTML(tournament,room,{display:true}):'<article><div class="code">'+E(room.code)+'</div><p class="stat">'+roster.length+' 人入場 · '+ready+' 人準備</p><div class="broadcast-roster">'+roster.map(p=>'<span class="'+(p.ready?'ready':'')+'">'+E(p.name)+(p.ready?' ✓':'')+'</span>').join('')+'</div></article>')+errorHTML();
  }else{
-  app.innerHTML=overview+'<article><h2>你的代號：'+E(me?.name??'')+'</h2><p>'+E(me?.bio??'')+'</p>'+(room.status==='lobby'?'<button id="ready">'+(me?.ready?'取消準備':'我準備好了')+'</button>':room.status==='ended'?'<p>此次演練已結束。</p>': '<h2>第 '+E(me?.group??'—')+' 組</h2><p>請等待教師指示。</p>')+' <button id="back" class="secondary">返回入場頁</button><p class="muted">返回不會移除已加入的名額；要重返房間請輸入原房號。</p></article>'+(groups.length?'<article><h2>同組夥伴</h2><div class="grid">'+roster.filter(p=>p.group===me?.group).map(nameCard).join('')+'</div></article>':'');
+  app.innerHTML=overview+'<article><h2>你的代號：'+E(me?.name??'')+'</h2><p>'+E(me?.bio??'')+'</p>'+(room.status==='lobby'?'<button id="ready">'+(me?.ready?'取消準備':'我準備好了')+'</button>':room.status==='ended'?'<p>此次演練已結束。</p>': '<h2>第 '+E(me?.group??'—')+' 組</h2><p>正在同步本場題組，請稍候。若一直無法載入，請通知老師。</p>')+' <button id="back" class="secondary">返回入場頁</button><p class="muted">返回不會移除已加入的名額；要重返房間請輸入原房號。</p></article>'+(groups.length?'<article><h2>同組夥伴</h2><div class="grid">'+roster.filter(p=>p.group===me?.group).map(nameCard).join('')+'</div></article>':'');
   bind('ready',async()=>{await rpc('sc_ready',{p_room:room.id,p_ready:!me.ready});await refresh()});
   bind('back',async()=>detach());
  }
 }
 async function anon(){const {data,error}=await db.auth.getSession();if(error)throw Error(error.message);if(data.session){if(!data.session.user.is_anonymous)throw Error('此入口需要匿名身分');return}const r=await db.auth.signInAnonymously();if(r.error)throw Error(r.error.message)}
 async function loadRooms(){myself.rooms=await rpc('sc_my_rooms')}
-function detach(){generation++;for(const c of channels)db.removeChannel(c);channels=[];clearInterval(poll);room=null;displayURL='';localStorage.removeItem(roomKey);connection='連線中'}
+function detach(){generation++;gameSeq++;clearTimeout(gameQueued);clearTimeout(roomQueued);gameState=null;gameOverview=[];tournament=null;lastMove=0;for(const c of channels)db.removeChannel(c);channels=[];clearInterval(poll);room=null;displayURL='';localStorage.removeItem(roomKey);connection='連線中'}
 async function fetchRoom(id){const {data,error}=await db.from('sc_rooms').select('*').eq('id',id).single();if(error)throw Error(error.message);return data}
-async function refresh(){if(!room)return;const id=room.id,g=generation;const next=await fetchRoom(id);if(g===generation&&room?.id===id&&next.revision>=room.revision){room=next;render()}}
+function adoptRoom(next){if(room&&next.match_no!==room.match_no){gameSeq++;gameState=null;gameOverview=[];tournament=null;lastMove=0}room=next}
+async function refresh(){if(!room)return;const id=room.id,g=generation;const next=await fetchRoom(id);if(g===generation&&room?.id===id&&next.revision>=room.revision){adoptRoom(next);render();queueGame()}}
 async function attach(id){
  const m=await rpc('sc_my_membership',{p_room:id});if(m?.role!==role)throw Error('此身分沒有房間權限');
  const snapshot=await fetchRoom(id);
@@ -63,16 +87,57 @@ async function attach(id){
  const g=generation;
  const c=db.channel('sc-room-'+id+'-'+g).on('postgres_changes',{event:'UPDATE',schema:'public',table:'sc_rooms',filter:'id=eq.'+id},p=>{
   if(g!==generation||!room||p.new.id!==room.id)return;
-  if(p.new.revision>=room.revision){room=p.new;render()}
- }).subscribe(async status=>{
+  if(p.new.revision>=room.revision){clearTimeout(roomQueued);roomQueued=setTimeout(()=>{if(g===generation)refresh().catch(e=>{error=e.message;render()})},65)}
+ }).on('postgres_changes',{event:'*',schema:'public',table:'sc_mp_feed',filter:'room_id=eq.'+id},()=>{if(g===generation)queueGame()}).subscribe(async status=>{
   if(g!==generation)return;connection=status==='SUBSCRIBED'?'即時同步':'重新連線中';
-  if(status==='SUBSCRIBED'){try{await refresh()}catch(e){error=e.message}}
+  if(status==='SUBSCRIBED'){try{await refresh();await refreshGame()}catch(e){error=e.message}}
   render()
  });
  channels=[c];
- poll=setInterval(async()=>{if(g!==generation)return;try{await refresh()}catch(e){connection='同步失敗，請檢查網路';render()}},20000);
- render();
+ poll=setInterval(async()=>{if(g!==generation)return;try{await refresh()}catch(e){connection='同步失敗，請檢查網路';render()}},12000);
+ render();await refreshGame();
 }
+function queueGame(){clearTimeout(gameQueued);gameQueued=setTimeout(()=>refreshGame().catch(e=>{error=e.message;render()}),80)}
+async function refreshGame(){
+ if(!room||room.status==='lobby')return;
+ const id=room.id,g=generation,seq=++gameSeq;
+ const next=await rpc(role==='player'?'sc_mp_state_v03':'sc_mp_tournament_status',{p_room:id});
+ if(g!==generation||seq!==gameSeq||room?.id!==id)return;
+ if(next&&next.matchNo!==room.match_no){await refresh();return}
+ if(role==='player'){
+  if(next&&gameState&&next.revision<gameState.revision)return;
+  gameState=next;if(next?.serverNow)clockOffset=Date.parse(next.serverNow)-Date.now()
+ }else {tournament=next;gameOverview=next?.groups||[];if(next?.serverNow)overviewOffset=Date.parse(next.serverNow)-Date.now()}
+ render()
+}
+function sendMove(a,opt={}){
+ if(!gameState||pending||gameState.matchNo!==room.match_no)return;
+ if(a!=='tick'&&Date.now()-lastMove<400)return;
+ if(a!=='tick')lastMove=Date.now();
+ const p_match=gameState.matchNo,p_round=gameState.round,p_step=gameState.step,p_room=room.id;
+ run(async()=>{try{await rpc('sc_mp_action_v03',{p_room,p_match,p_action:a,p_round,p_step,...opt})}finally{await refreshGame()}})
+}
+function updateClock(){
+ if(!room)return;
+ if(role==='teacher'||role==='display'){
+  const now=Date.now()+overviewOffset;
+  for(const g of gameOverview){
+   const el=document.querySelector('[data-group-clock="'+g.group+'"]');
+   if(el)el.textContent=g.phase==='match_end'?'完成':room.status==='paused'?'暫停':g.deadline?fmtTime((Date.parse(g.deadline)-now)/1000):'—';
+  }
+  if(role==='teacher'&&room.status==='running'&&!pending&&Date.now()-tickLast>1500&&gameOverview.some(g=>g.deadline&&Date.parse(g.deadline)<=now)){
+   tickLast=Date.now();run(async()=>{await rpc('sc_mp_tick_room',{p_room:room.id});await refreshGame()});
+  }return
+ }
+ if(!gameState||!gameState.deadline)return;
+ const now=room.status==='paused'&&gameState.pausedAt?Date.parse(gameState.pausedAt):Date.now()+clockOffset;
+ const remain=Math.max(0,Math.ceil((Date.parse(gameState.deadline)-now)/1000));
+ const roundRemain=gameState.roundDeadline?Math.max(0,Math.ceil((Date.parse(gameState.roundDeadline)-now)/1000)):null;
+ for(const el of document.querySelectorAll('[data-phase-clock]')){el.textContent=room.status==='paused'?'暫停':fmtTime(remain);el.classList.toggle('urgent',room.status!=='paused'&&remain<=5)}
+ for(const el of document.querySelectorAll('[data-round-clock]')){el.textContent=roundRemain===null?'—':fmtTime(roundRemain);el.classList.toggle('urgent',room.status!=='paused'&&roundRemain!==null&&roundRemain<=5)}
+ if(remain===0&&room?.status==='running'&&!pending&&Date.now()-tickLast>1500){tickLast=Date.now();sendMove('tick')}
+}
+setInterval(updateClock,250);
 async function init(){
  if(!roles.includes(role))throw Error('不支援的入口');
  if(!config.url||!config.publishableKey){
