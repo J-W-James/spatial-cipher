@@ -18,6 +18,33 @@ main{padding:0 24px 36px;margin-top:-42px}.modes{display:grid;grid-template-colu
 
 .visual-competition{background:#e3f0ee}.timer-demo{width:min(100%,270px);padding:15px;background:#fff;border:1px solid #c6dadb;border-radius:12px;box-shadow:0 4px 9px #17384c0c}.demo-head{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:#355d64}.demo-time{font-size:38px;color:#137c79;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;margin:8px 0}.demo-bar{height:7px;border-radius:7px;background:#e5efee;overflow:hidden}.demo-bar span{display:block;width:68%;height:100%;background:#137c79}.demo-question{font-size:15px;margin:12px 0 9px;color:#19354b;font-weight:650}.demo-options{display:grid;grid-template-columns:1fr 1fr;gap:7px}.demo-options span{background:#e8edef;padding:6px;text-align:center;border-radius:6px;font-weight:700;color:#315264}.demo-options span:first-child{background:#dbeee6;color:#146b58}.teacher-link{display:block;text-align:center;color:#516d81;font-weight:650;text-decoration:none;margin-top:10px;font-size:14px}.teacher-link:hover{text-decoration:underline}.mode-en{white-space:nowrap}.modes .status{margin-left:0}
 @media(min-width:921px) and (max-width:1100px){.name-row h2{font-size:1.4rem}.content{padding:18px}.mode-en{font-size:13px}}
+
+/* M0.3.1: compact landing and project credits. */
+body{display:flex;flex-direction:column;min-height:100dvh}
+.hero{padding:18px 24px;background:var(--navy)}
+.hero-inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 24px}
+.wordmark{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:clamp(1.75rem,3vw,2.4rem);line-height:1.2;letter-spacing:.025em}
+.english{display:inline-block;margin:0;font-size:clamp(.95rem,1.6vw,1.25rem);letter-spacing:.035em}
+.hero p{font-size:clamp(.9rem,1.3vw,1.05rem);margin:0;color:#d9e6ef;line-height:1.45}
+main{flex:1 0 auto;width:100%;max-width:1280px;margin:0 auto;padding:22px 24px 18px}
+.modes{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.visual{height:184px;padding:12px}
+.mini-board{height:160px}
+.timer-demo{padding:12px}
+.demo-time{font-size:34px;margin:5px 0}
+.content{padding:18px}
+.content p{margin:10px 0 13px}
+.content .details{gap:5px;margin-bottom:17px;font-size:14px}
+.name-row{align-items:baseline;gap:4px 8px}
+.name-row h2{font-size:1.5rem}
+.mode-en{font-size:13px;white-space:normal}
+.action{min-height:44px;padding:10px 12px}
+.teacher-link{margin-top:7px}
+.device-tip{margin:16px auto 0}
+.site-credit{text-align:center;color:#587080;background:#edf3f7;border-top:1px solid #d5e1e8;padding:15px 18px 17px;font-size:13px;line-height:1.65}
+.site-credit strong{display:block;color:#2e4f63;font-size:14px;font-weight:700}
+@media(min-width:761px) and (max-width:1000px){main{padding:18px 16px}.modes{gap:11px}.content{padding:14px}.name-row h2{font-size:1.3rem}.visual{height:164px;padding:8px}.mini-board{height:148px}.network{gap:6px}.timer-demo{padding:10px}.demo-time{font-size:29px}.content p{font-size:.93rem}.content .details{font-size:.85rem}}
+@media(max-width:760px){.hero{padding:16px 18px}.hero-inner{display:block}.wordmark{gap:4px 9px}.hero p{margin-top:6px}.modes{grid-template-columns:1fr;gap:16px}main{padding:16px 16px 20px}.visual{height:174px}.mini-board{height:150px}.content{padding:18px}.device-tip{margin-top:16px}.site-credit{font-size:12px}}
 </style>
 </head>
 <body>
@@ -39,5 +66,6 @@ main{padding:0 24px 36px;margin-top:-42px}.modes{display:grid;grid-template-colu
 </section>
 <p class="device-tip">建議使用電腦或橫向平板。單人練習請固定使用同一台裝置與瀏覽器，保留學習紀錄。</p>
 </main>
+<footer class="site-credit"><strong>Designed &amp; Developed by J</strong><div>臺北市立第一女子高級中學｜數學科教師 賴韻婷（J）</div></footer>
 </body>
 </html>

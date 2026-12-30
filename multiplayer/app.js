@@ -157,3 +157,9 @@ async function init(){
  render();
 }
 init().catch(e=>{app.innerHTML='<article><h1>目前無法連線</h1><p class="error">'+E(e.message)+'</p><a href="'+link(role)+'">返回入口</a></article>'});
+
+document.addEventListener('click',e=>{
+ const home=e.target.closest?.('a[data-home-link]');if(!home||!room||!['running','paused'].includes(room.status))return;
+ const msg=role==='teacher'?'返回首頁？賽事不會因此暫停或結束，其他玩家仍可進行。請保持教師管理頁在線，以便控時。':role==='player'?'返回首頁？連線比賽不會因此暫停。重新進入連線對戰可用原本的身分同步進度。':'返回首頁？轉播將停止，賽事仍會繼續。';
+ if(!window.confirm(msg))e.preventDefault();
+});

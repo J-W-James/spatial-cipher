@@ -556,3 +556,16 @@ svg.print-tex{display:inline-block;vertical-align:-.08em;max-width:none;flex:non
  .game-shell .board-card .card-image:has(.eq-card){padding-bottom:21px}
  .game-shell .board-card .card-image .eq-card{gap:2px;padding:1px}
 }
+
+/* Explicit site navigation: the workspace hides the page header during timed rounds. */
+header .site-brand{display:inline-flex;gap:10px;align-items:center;min-width:0;flex-wrap:wrap;color:white;text-decoration:none}
+.site-brand .home-label{display:inline-flex;align-items:center;min-height:33px;padding:4px 9px;border:1px solid #6f97a9;border-radius:7px;background:#28485c;color:#fff;font-size:14px;font-weight:700;white-space:nowrap}
+.site-brand .site-wordmark{font-size:1.2rem;font-weight:750;color:white}
+.site-wordmark small{display:inline-block;font-size:.76em;font-weight:450;color:#a6d8d6}
+.round-status .game-nav{gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.round-status .round-home{display:inline-flex;align-items:center;min-height:30px;padding:4px 7px;border:1px solid #6f97a9;border-radius:6px;background:#28485c;color:#fff;text-decoration:none;font-size:12px;font-weight:700;line-height:1.1;white-space:nowrap}
+.round-status .round-home:hover,.site-brand:hover .home-label{background:#396478;color:#fff}
+.round-home:focus-visible,.site-brand:focus-visible,.report-home:focus-visible{outline:2px solid #8fe2d5;outline-offset:2px}
+.report-home{display:inline-block;color:#174b60;background:#e6eff2;font:inherit;font-weight:650;border-radius:9px;text-decoration:none;padding:10px 14px;white-space:nowrap}
+@media(max-width:540px){header .site-brand{gap:6px}.site-brand .site-wordmark{font-size:1rem}.site-wordmark small{display:block}.round-status .round-home{font-size:11px;padding:4px 6px}.round-status .game-nav{gap:3px}.round-status .connection-status{display:none}}
+@media print{.round-home,.site-brand .home-label,.report-home{display:none!important}}

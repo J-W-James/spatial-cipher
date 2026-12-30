@@ -735,11 +735,22 @@ dialog.guide-dialog::backdrop{background:#0b1b2df0;backdrop-filter:blur(6px)}
 /* Official brand: compact mode label stays visible on small screens. */
 .brand-mode{font-size:.58em;letter-spacing:.02em;font-weight:700;color:#c7dce7;margin-inline-start:.4em}
 .brand small{letter-spacing:.035em}
+
+/* Site-level navigation only, without changing lesson/game variables. */
+.brand .mode-home{display:inline-flex;align-items:center;justify-content:center;color:#fff;background:#203d51;border:1px solid #7693a6;border-radius:7px;font-size:13px;font-weight:700;line-height:1.2;text-decoration:none;padding:7px 8px;min-height:34px;white-space:nowrap;letter-spacing:0}
+.brand .mode-home:hover{background:#345a70}
+.brand .mode-home:focus-visible,.modal-home:focus-visible{outline:2px solid #23a0a4;outline-offset:2px}
+.dialog-nav{display:flex;align-items:center;gap:8px;flex:none}
+.modal-home{color:#244e65;background:#e8eff3;border:1px solid #ccdde5;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:14px;font-weight:700;min-height:34px;padding:5px 9px;white-space:nowrap}
+.game-active .brand .mode-home{font-size:12px;min-height:30px;padding:5px 6px}
+@media(min-width:841px) and (max-width:1180px){.game-active .topbar{gap:6px}.game-active .brand{gap:5px}.game-active .brand .mode-home{font-size:11px;padding:5px 4px}}
+@media(max-width:600px){.dialog-nav{gap:4px}.modal-home{font-size:12px;padding:4px 6px}.brand .mode-home{font-size:12px;padding:5px 6px}}
+@media print{.mode-home,.modal-home{display:none!important}}
 </style>
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17zM5 11.5 20 20l15-8.5M20 20v17" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m11 17 16 9" fill="none" stroke="#ee857b" stroke-width="3" stroke-linecap="round"/><path d="M28 13v17" stroke="#73c9f7" stroke-width="3" stroke-linecap="round"/></svg><span>空間解密<span class="brand-mode">Solo</span><small>Spatial Cipher · V6.6</small></span></div>
+  <div class="brand"><a href="../" class="mode-home" aria-label="返回空間解密首頁">← 首頁</a><span>空間解密<span class="brand-mode">Solo</span><small>Spatial Cipher · V6.6</small></span></div>
   <nav class="mode-tabs" aria-label="學習進度"><button data-action="course-map" id="course-map">學習任務 0/6</button><span class="current-stage" id="current-stage"></span></nav>
   <div class="top-actions"><button id="identity-button" class="identity-top subtle-light" data-action="identity" aria-label="認識你的代號">我的代號</button><button class="subtle-light" data-action="rules">說明</button><button class="outline-light" data-action="new">新的一局</button><button class="outline-light portfolio-button" id="portfolio-button" data-action="print" hidden>列印／儲存 PDF</button></div>
 </header>
@@ -1596,7 +1607,7 @@ function toast(s){const old=document.querySelector('.toast');old?.remove();const
 function iconZoom(){return '<svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true" style="vertical-align:middle"><circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" stroke-width="1.7"/><path d="m13 13 4 4M8.5 5.5v6M5.5 8.5h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'}
 function stat(n,t){return '<div class="stat"><strong>'+escape(n)+'</strong><span>'+escape(t)+'</span></div>'}
 function badge(s){return '<span class="pill">'+escape(s)+'</span>'}
-function showDialog(title,body,wide=false){modal.classList.remove('guide-dialog');mc.innerHTML='<div class="modal-body"><div class="dialog-head"><h2>'+escape(title)+'</h2><button class="close" data-action="close" aria-label="關閉">×</button></div>'+body+'</div>';modal.classList.toggle('wide',wide);if(!modal.open)modal.showModal()}
+function showDialog(title,body,wide=false){modal.classList.remove('guide-dialog');mc.innerHTML='<div class="modal-body"><div class="dialog-head"><h2>'+escape(title)+'</h2><div class="dialog-nav"><a class="modal-home" href="../" aria-label="返回空間解密首頁">← 首頁</a><button class="close" data-action="close" aria-label="關閉">×</button></div></div>'+body+'</div>';modal.classList.toggle('wide',wide);if(!modal.open)modal.showModal()}
 function closeDialog(){modal.classList.remove('guide-dialog');if(modal.open)modal.close();scratchPending=null}
 function printProgress(){
  const p=portfolioStatus(archive);
@@ -1651,7 +1662,7 @@ document.addEventListener('submit',e=>{
  closeDialog();
  // A visible report is prepared first. Native printing is a separate, direct user gesture.
  document.body.classList.add('portfolio-preview');
- output.insertAdjacentHTML('afterbegin','<div class="print-preview-actions"><strong>報告預覽</strong><button class="secondary" data-action="close-print-preview">返回遊戲</button><button class="primary" data-action="native-print">開啟列印／儲存 PDF</button></div>');
+ output.insertAdjacentHTML('afterbegin','<div class="print-preview-actions"><a class="modal-home" href="../" aria-label="返回空間解密首頁">← 首頁</a><strong>報告預覽</strong><button class="secondary" data-action="close-print-preview">返回遊戲</button><button class="primary" data-action="native-print">開啟列印／儲存 PDF</button></div>');
  window.scrollTo(0,0);
 });
 let pendingRepeatedRound=null,pendingStage=null;

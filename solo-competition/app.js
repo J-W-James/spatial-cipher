@@ -21,7 +21,7 @@ const noteText=t=>mathText(String(t??'').replace('與本活動的「兩直線互
 function clockHTML(label,id){return '<div class="clock-box"><small>'+label+'</small><b id="'+id+'">—</b></div>'}
 function updateClocks(){if(!s||s.done)return;let now=Date.now();for(let [id,v] of [['phase-clock',s.deadline],['round-clock',s.roundDeadline]]){let el=document.getElementById(id);if(el&&v){el.textContent=fmtTime((v-now)/1000);el.classList.toggle('urgent',v-now<=5000)}}}
 function send(a,v){if(Date.now()-lastAction<400)return;lastAction=Date.now();move(s,a,v);selectedQ=null;persist();archive();render()}
-function base(){return '<div class="row topbar"><a class="button secondary" href="../">返回一般 Solo</a>'+btn('report','練習紀錄／列印',!records.length)+ (s&&!s.done?btn('end','結束本局'):'')+'</div>'+(storageError?'<p class="error">瀏覽器未能寫入紀錄，請勿關閉頁面。</p>':'')}
+function base(){return '<div class="row topbar">'+btn('report','練習紀錄／列印',!records.length)+ (s&&!s.done?btn('end','結束本局'):'')+'</div>'+(storageError?'<p class="error">瀏覽器未能寫入紀錄，請勿關閉頁面。</p>':'')}
 function home(){return '<article class="intro"><h1>Solo 競賽練習</h1><p>在倒數中練習運用空間定義，為課堂連線對戰暖身。這裡不影響原本不限時的學習任務。</p><div class="time-grid">'+[['研究',T.prep+' 秒'],['偵探選題',T.ask+' 秒'],['主持回答',T.answer+' 秒'],['最後猜答',T.guess+' 秒']].map(([a,b])=>'<div><b>'+b+'</b><small>'+a+'</small></div>').join('')+'</div><p>每張秘密圖卡的回合上限 2 分鐘（含最後猜答與揭曉預留時間）。電腦答題即時、不模擬其他同學等待。</p><label for="scope">直線組合</label><select id="scope" class="room-scope">'+Object.entries(scopeName).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select><div class="row">'+btn('host','練習主持人',false,'')+btn('detective','練習偵探',false,'')+'</div><p class="muted">主持人以 10 分起算，答錯、求救或回答超時扣分；偵探兩次猜答，推理聲明符合當時資訊得 10 分，否則 5 分（猜錯 0 分）。單人練習分數不等於連線正式積分。</p></article>'}
 function logHTML(){return '<section class="clues"><h3>已知問答 '+s.log.length+' / 8</h3>'+s.log.map(l=>'<div class="clue"><p>'+mathText(s.qs[l.q].text)+'</p><b class="'+(l.answer?'yes':'no')+'">'+yes(l.answer)+'</b><small> '+outcome[l.outcome]+'</small></div>').join('')+'</section>'}
 function sketchTools(){
@@ -117,7 +117,7 @@ async function report(){
  const name=prompt('輸入學生姓名（僅本次列印）');if(!name?.trim())return;
  const epoch=++reportEpoch;reportReady=false;reportReturnY=window.scrollY||0;
  const el=document.getElementById('print-report');
- el.innerHTML='<div class="report-toolbar"><button type="button" id="report-close" class="secondary">返回練習</button><span id="report-status" role="status" aria-live="polite">正在準備報告…</span><button type="button" id="report-print" disabled>列印／儲存 PDF</button></div><div class="report-content"><h1>空間解密 Spatial Cipher｜Solo 競賽練習報告</h1><p class="report-person">姓名：'+E(name.trim())+' · 共 '+records.length+' 次完成練習</p>'+records.map((r,i)=>{
+ el.innerHTML='<div class="report-toolbar"><a class="report-home" href="../" data-home-link>← 首頁</a><button type="button" id="report-close" class="secondary">返回練習</button><span id="report-status" role="status" aria-live="polite">正在準備報告…</span><button type="button" id="report-print" disabled>列印／儲存 PDF</button></div><div class="report-content"><h1>空間解密 Spatial Cipher｜Solo 競賽練習報告</h1><p class="report-person">姓名：'+E(name.trim())+' · 共 '+records.length+' 次完成練習</p>'+records.map((r,i)=>{
   const durations=k=>r.events.filter(e=>e.kind===k).map(e=>e.elapsed/1000),avg=k=>{let a=durations(k);return a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1)+' 秒':'—'};
   return '<section class="print-round"><h2>第 '+(i+1)+' 次 · '+scopeName[r.scope]+' · '+(r.role==='host'?'主持人':'偵探')+'</h2><p>'+reason[r.done.reason]+' · '+r.done.score+' 分 · 回合用時 '+fmtTime(r.done.playElapsed/1000)+' · 超時 '+r.events.filter(e=>e.kind.endsWith('_timeout')).length+' 次</p><p>平均選題 '+avg('ask')+' · 平均首次回答 '+avg('answer')+'</p><div class="print-visual"><div class="print-figure">'+drawSoloCard(r.secret,0,true)+'</div>'+relationHTML(r.secret)+'</div><ol>'+r.log.map(l=>'<li>'+printMathText(l.text)+'：'+yes(l.answer)+'（'+outcome[l.outcome]+'）</li>').join('')+'</ol>'+r.guesses.map(g=>'<p>猜答圖卡 '+code(g.card)+' · '+(g.claim==='reason'?'完整推理':'試試運氣')+' · 當時 '+g.count+' 張符合 · '+g.points+' 分</p>').join('')+'</section>';
  }).join('')+'</div>';
@@ -198,3 +198,8 @@ function render(){
 document.addEventListener?.('keydown',e=>{if(e.key!=='Escape')return;if(document.body.classList.contains?.('report-open')){closeReport();return}if(focusMode&&s&&!s.done)setFocus(null)});
 if(s){tick(s);persist()}render();
 setInterval(()=>{if(!s||s.done)return;const before=s.phaseStarted,phase=s.phase;tick(s);if(before!==s.phaseStarted||phase!==s.phase){selectedQ=null;persist();render()}else updateClocks()},150);
+
+document.addEventListener('click',e=>{
+ const home=e.target.closest?.('a[data-home-link]');if(!home||!s||s.done)return;
+ if(!window.confirm('返回首頁？本局倒數不會暫停，重新進入競賽練習可繼續尚未結束的回合。'))e.preventDefault();
+});
