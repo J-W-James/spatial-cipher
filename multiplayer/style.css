@@ -959,3 +959,11 @@ body.guide-active>header{padding:10px max(14px,4vw)}
 .join-card #code{font-size:1.35rem;font-variant-numeric:tabular-nums;letter-spacing:.13em}
 .join-actions{gap:12px;flex-wrap:wrap;align-items:center}
 @media(max-width:600px){.join-card{margin:12px auto}.entry-guide-footer{gap:5px}}
+
+/* Pre-pilot teacher opt-in and private export (not part of the play layout). */
+.pilot-controls{border:1px solid #b9d5d3;border-radius:10px;padding:12px;margin:12px 0;background:#f4faf9}
+.pilot-check{display:flex!important;align-items:center;gap:10px;font-weight:700}
+.pilot-check input[type=checkbox]{width:20px;height:20px;flex:0 0 20px;margin:0;accent-color:#087a7b}
+.pilot-controls small,.pilot-export small{display:block;color:#536671;margin-top:6px}
+.pilot-student-notice{padding:10px;border-left:3px solid #087a7b;background:#f4faf9}
+.pilot-export button{margin-top:10px}

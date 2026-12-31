@@ -1,3 +1,4 @@
+import {markSnapshot} from './pilot.js';
 import {roundStatus,boardTools,viewControls,hostBoard,boardArea,prepQuestions,questionMenu,askPanel,guessPanel,freshGuessDraft,pickGuess,hostMetrics,hostQuestion,resultFigure} from './competition-ui.js';
 import {drawSoloCard} from './cards.js';
 import {esc,mathText,eq,twoPoints} from './math.js';
@@ -68,7 +69,7 @@ function focusedWorkspace(g,isHost,eqNote,cardHTML,canGuess=false){
  }
  return '<article class="'+ws+' focused-workspace" data-focus="'+focusMode+'"><div class="focus-heading"><h2>'+title+'</h2>'+uiBtn('zoom-close',isHost?'返回工作區':'返回圖卡與草稿',false,'secondary focus-return')+'</div><div class="switch-group focus-tabs" role="group" aria-label="放大查看">'+tabs+'</div>'+controls+body+'</article>';
 }
-export function renderGame(app,g,room,{send,render,errorHTML,connection}){
+export function renderGame(app,g,room,{send,render,errorHTML,connection,track=()=>{}}){
  initLocal(room,g);
  if(lastStep!==g.step){lastStep=g.step;local.selectedQ=null;}
  const roster=room.roster||[],name=a=>roster.find(x=>x.alias_id===a)?.name||'—';
@@ -135,24 +136,25 @@ export function renderGame(app,g,room,{send,render,errorHTML,connection}){
 
  const on=(sel,fn)=>app.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b));
  const redraw=()=>{save();render()};
+ const record=(kind,value)=>{if(live&&active&&!isPrep)try{track(kind,value)}catch{}};
  on('[data-act]',b=>{if(!live||b.disabled)return;send(b.dataset.act)});
  if(!live)app.querySelectorAll('[data-act]').forEach(b=>b.disabled=true);
  on('[data-a]',b=>{
   if(b.disabled)return;const a=b.dataset.a;
-  if(a==='view-0'||a==='view-1'){if(local.rep==='image')local.view=Number(a.at(-1));redraw()}
-  else if(['rep-image','rep-eq','rep-points'].includes(a)){if(a==='rep-points'&&!isPrep&&!host)return;local.rep=a.slice(4);redraw()}
-  else if(a==='zoom-open'){if(selected(g)){setFocus(app,'card');redraw()}}
-  else if(a==='zoom-secret'){if(isPrep||host){setFocus(app,'secret');redraw()}}
-  else if(a.startsWith('zoom-card-')){const i=Number(a.slice(10));if(g.cards?.[i-1]&&visibleCard(i)){local.selected=i;setFocus(app,'card');redraw()}}
-  else if(a.startsWith('zoom-sheet-')){const v=a.slice(11);if(local.drafts[v]&&(v!=='space'||!isPrep&&!host||local.rep!=='image')){setFocus(app,'sheet:'+v);redraw()}}
-  else if(a==='zoom-prev'||a==='zoom-next'){const i=neighboringCard(g,a==='zoom-prev'?-1:1);if(i!==null)local.selected=i;redraw()}
+  if(a==='view-0'||a==='view-1'){if(local.rep==='image'){const v=Number(a.at(-1));if(v!==local.view){local.view=v;record('view',v)}}redraw()}
+  else if(['rep-image','rep-eq','rep-points'].includes(a)){if(a==='rep-points'&&!isPrep&&!host)return;const rep=a.slice(4);if(rep!==local.rep){local.rep=rep;record('representation',rep)}redraw()}
+  else if(a==='zoom-open'){if(selected(g)){setFocus(app,'card');record('zoom','card:'+code(local.selected));redraw()}}
+  else if(a==='zoom-secret'){if(isPrep||host){setFocus(app,'secret');record('zoom','secret');redraw()}}
+  else if(a.startsWith('zoom-card-')){const i=Number(a.slice(10));if(g.cards?.[i-1]&&visibleCard(i)){local.selected=i;setFocus(app,'card');record('zoom','card:'+code(local.selected));redraw()}}
+  else if(a.startsWith('zoom-sheet-')){const v=a.slice(11);if(local.drafts[v]&&(v!=='space'||!isPrep&&!host||local.rep!=='image')){setFocus(app,'sheet:'+v);record('zoom','sheet:'+v);redraw()}}
+  else if(a==='zoom-prev'||a==='zoom-next'){const i=neighboringCard(g,a==='zoom-prev'?-1:1);if(i!==null){local.selected=i;record('zoom','card:'+code(i))}redraw()}
   else if(a==='zoom-close'){setFocus(app,null);redraw()}
   else if(a==='red'||a==='blue'){local.pen=+(a==='blue');Object.values(local.drafts).forEach(b=>b.pending=null);redraw()}
   else if(a.startsWith('sketch-tool-')){local.tool=a.slice(12);Object.values(local.drafts).forEach(b=>b.pending=null);redraw()}
-  else if(a.startsWith('sketchundo-')){const d=local.drafts[a.slice(11)];if(d.pending)d.pending=null;else d.items.pop();redraw()}
-  else if(a.startsWith('sketchclear-')){const d=local.drafts[a.slice(12)];d.items=[];d.pending=null;redraw()}
-  else if(['all','keep','exclude'].includes(a)){local.filter=a;redraw()}
-  else if(a==='undo'){if(local.undo.length)local.marks=local.undo.pop();redraw()}
+  else if(a.startsWith('sketchundo-')){const v=a.slice(11),d=local.drafts[v];if(d.pending)d.pending=null;else if(d.items.length){d.items.pop();record('draft_undo',v)}redraw()}
+  else if(a.startsWith('sketchclear-')){const v=a.slice(12),d=local.drafts[v];if(d.items.length)record('draft_clear',v);d.items=[];d.pending=null;redraw()}
+  else if(['all','keep','exclude'].includes(a)){if(local.filter!==a){local.filter=a;record('filter',a)}redraw()}
+  else if(a==='undo'){if(local.undo.length){local.marks=local.undo.pop();record('undo',markSnapshot(local.marks))}redraw()}
   else if(a==='guess-open'){
    if(!canGuess)return;local.guessDraft={...freshGuessDraft(),open:true};local.guessAtUsed=g.used;focusMode=null;restoreScroll=0;redraw();
    app.querySelector?.('#detective-cards')?.scrollIntoView?.({block:'nearest'});
@@ -170,11 +172,11 @@ export function renderGame(app,g,room,{send,render,errorHTML,connection}){
  });
  on('[data-q]',b=>{if(b.disabled)return;local.selectedQ=Number(b.dataset.q);redraw()});
  on('[data-select]',b=>{if(b.disabled)return;local.selected=Number(b.dataset.select);chooseAnswer(local.selected);redraw();if(local.guessDraft.open)app.querySelector?.('.guess-panel')?.scrollIntoView?.({block:'nearest'})});
- on('[data-mark]',b=>{mark(Number(b.dataset.i),b.dataset.mark);redraw()});
+ on('[data-mark]',b=>{mark(Number(b.dataset.i),b.dataset.mark);record('mark',code(Number(b.dataset.i))+':'+markSnapshot(local.marks));redraw()});
  app.querySelectorAll('[data-pt]').forEach(b=>b.onclick=e=>{
   if(!active)return;const v=b.dataset.plane,d=local.drafts[v];if(!d)return;
   const p=b.dataset.pt.split(',').map(Number);if(d.items.length>=160&&local.tool==='point')return;
-  draftClick(d,p,local.pen,local.tool);if(d.items.length>160)d.items.shift();redraw();
+  const before=d.items.length;draftClick(d,p,local.pen,local.tool);if(d.items.length>before)record('draft_draw',v);if(d.items.length>160)d.items.shift();redraw();
   if(e?.detail===0)app.querySelector?.('[data-plane="'+v+'"][data-pt="'+b.dataset.pt+'"]')?.focus?.({preventScroll:true});
  });
 

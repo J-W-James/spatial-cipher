@@ -1,4 +1,5 @@
 import {config} from './config.js';
+import {createPilotQueue,pilotCSV,pilotOptions} from './pilot.js';
 import {renderGame} from './game-ui.js';
 import {dashboardHTML,rankingCSV} from './manager-ui.js';
 import {ceremonyHTML,ceremonyFrame,ceremonyControls,awardScrollOffset} from './ceremony-ui.js';
@@ -15,6 +16,23 @@ const roomKey='sc-m01-room-'+role;
 let db, room, myself, channels=[], poll, pending=false, tickPending=false, connection='連線中', notice='', error='', displayURL='', generation=0;
 let gameState=null, gameOverview=[], gameSeq=0, gameQueued, roomQueued, clockOffset=0, tickLast=0, scope='basic', timing={...DEFAULT_TIMING}, overviewOffset=0, tournament=null, planned=2, lastMove=0;
 const rpc = async (name,args={}) => {const {data,error}=await db.rpc(name,args);if(error)throw Error(error.message);return data};
+const pilot=createPilotQueue(localStorage,async(p_room,p_events,signal)=>{
+ const request=db.rpc('sc_mp_pilot_ingest_v0514',{p_room,p_events});
+ const {error}=await (typeof request.abortSignal==='function'?request.abortSignal(signal):request);
+ if(error)throw Error(error.message);
+});
+let pilotFormat='json',pilotEndKey=null;
+function attachPilot(){
+ pilot.attach(role==='player'?room:null,myself?.alias_id);
+ const endKey=role==='player'&&room?.pilot_enabled&&room.status==='ended'?room.id+':'+myself?.alias_id:null;
+ if(endKey&&endKey!==pilotEndKey){pilotEndKey=endKey;void syncPilot()}
+ else pilotEndKey=endKey;
+}
+function downloadPilot(data,format,code){
+ const body=format==='json'?JSON.stringify(data,null,2):pilotCSV(data,format);
+ const url=URL.createObjectURL(new Blob([body],{type:format==='json'?'application/json':'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='Spatial-Cipher-Prepilot-'+code+'-'+format+(format==='json'?'.json':'.csv');a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
 const bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=e=>{e.preventDefault();run(fn)}};
 const BUSY_NOTICE='上一個操作尚未完成，請稍候再試。';
 async function run(fn){if(pending){notice=BUSY_NOTICE;render();return}pending=true;error='';notice='';try{await fn()}catch(e){error=e.message||String(e)}finally{pending=false;if(notice===BUSY_NOTICE)notice='';render()}}
@@ -113,8 +131,12 @@ function render(){
   return;
  }
  if(role==='player'&&gameState&&gameState.matchNo===room.match_no){
-  renderGame(app,gameState,room,{send:sendMove,render,errorHTML,connection});
+  const eventRoom=room,eventGame=gameState;
+  renderGame(app,gameState,room,{send:sendMove,render,errorHTML,connection,track:(kind,value)=>pilot.add(eventRoom,eventGame,kind,value)});
   if(room.status==='ended'||gameState.phase==='aborted'){
+   if(room.pilot_enabled){
+    const tip=document.createElement('p');tip.id='pilot-sync-status';tip.className='muted';app.append(tip);showPilotStatus();
+   }
    const b=document.createElement('button');b.className='secondary';b.textContent='返回入場頁';b.onclick=()=>run(async()=>detach());app.append(b)
   }
   updateClock();return
@@ -135,7 +157,13 @@ function render(){
    (room.status!=='ended'?'<button data-action="end" class="control danger">'+(tournament?.allFinished?'結算並結束賽事':'結束賽事')+'</button>':'');
   const settings=(first?'<label for="planned">預定場數</label><select id="planned">'+[1,2,3,4].map(n=>'<option value="'+n+'" '+(planned===n?'selected':'')+'>'+n+' 場</option>').join('')+'</select>':'')+
     '<a class="guide-teacher-preview" href="./guide-preview.html" target="_blank" rel="noopener">預覽比賽示範 ↗</a><label for="scope">本場直線組合（固定 8 題）</label><select id="scope" class="room-scope">'+[['basic','基本 × 基本'],['mixed','基本 × 進階'],['advanced','進階 × 進階']].map(([v,label])=>'<option value="'+v+'" '+(scope===v?'selected':'')+'>'+label+'</option>').join('')+'</select><div class="timing-fields">'+TIMING_FIELDS.map(f=>'<label>'+f.label+'（秒）<input type="number" min="'+f.min+'" max="'+f.max+'" step="1" data-time="'+f.key+'" value="'+timing[f.key]+'"></label>').join('')+'</div><p class="muted">每位偵探輪流選題兩次；最終推理固定 30 秒。選題逾時扣 1 原始分，系統隨機代選；每輪兩次計分機會，每個線索階段限一次；練習答案揭曉時檢核，搶答不暫停提問。同一線索階段答對同分（10／8／6／4），宣告不符減半。</p><p class="muted" id="match-max">'+E(timingHint(timing,first?planned:room.match_limit))+'</p>'+(first&&ready<roster.length?'<p class="muted">尚有 '+(roster.length-ready)+' 人未完成示範或尚未按下準備。</p>':'');
-  app.innerHTML='<div class="tournament-admin"><div>'+overview+'<article><h2>賽事控制</h2>'+(configVisible?settings:'')+'<div class="row">'+controls+'</div><p class="muted">每組 4～5 人，每人輪流主持。每場完成才計入總分；下一場重新隨機分組。</p><div class="row"><button id="project" class="secondary">取得大螢幕連結</button><button id="back" class="secondary">返回房間清單</button>'+(tournament?.completed?.length?'<button id="csv" class="secondary">下載成績 CSV</button>':'')+'</div>'+(displayURL?'<p><a target="_blank" rel="noopener noreferrer" href="'+E(displayURL)+'">在新分頁開啟轉播</a></p><button id="copy" class="secondary">複製轉播連結</button>':'')+'</article>'+ceremonyControls(tournament,room)+'</div><div>'+(tournament?.matchNo?dashboardHTML(tournament,room):'<article><h2>入場名單</h2>'+rosterHTML+'</article>')+'</div></div>';
+  const pilotControl=first?'<div class="pilot-controls"><label class="pilot-check"><input type="checkbox" id="pilot-toggle" '+(room.pilot_enabled?'checked':'')+'> 開啟前導試行紀錄</label><small>另記錄選題、作答時間及工具使用（不收姓名、手繪內容）。須在開賽前告知學生；不影響計分。</small></div>':room.pilot_enabled?'<p class="muted">前導試行紀錄已開啟</p>':'';
+  const pilotExport=room.status==='ended'&&room.pilot_enabled?'<article class="pilot-export"><h2>前導試行資料</h2><p class="muted">請學生留在結束頁，直到各自顯示「待送工具紀錄：0 筆」再離開；確認後再匯出。可重新匯出，離線資料可能不完整。</p><label for="pilot-format">資料格式</label><select id="pilot-format">'+pilotOptions.map(([v,label])=>'<option value="'+v+'" '+(pilotFormat===v?'selected':'')+'>'+label+'</option>').join('')+'</select><button id="pilot-export">匯出前導試行資料</button><small>完整 JSON 建議先保存；其他格式為分析用 CSV。</small></article>':'';
+  app.innerHTML='<div class="tournament-admin"><div>'+overview+'<article><h2>賽事控制</h2>'+(configVisible?settings:'')+pilotControl+'<div class="row">'+controls+'</div><p class="muted">每組 4～5 人，每人輪流主持。每場完成才計入總分；下一場重新隨機分組。</p><div class="row"><button id="project" class="secondary">取得大螢幕連結</button><button id="back" class="secondary">返回房間清單</button>'+(tournament?.completed?.length?'<button id="csv" class="secondary">下載成績 CSV</button>':'')+'</div>'+(displayURL?'<p><a target="_blank" rel="noopener noreferrer" href="'+E(displayURL)+'">在新分頁開啟轉播</a></p><button id="copy" class="secondary">複製轉播連結</button>':'')+'</article>'+pilotExport+ceremonyControls(tournament,room)+'</div><div>'+(tournament?.matchNo?dashboardHTML(tournament,room):'<article><h2>入場名單</h2>'+rosterHTML+'</article>')+'</div></div>';
+  const pilotToggle=document.querySelector('#pilot-toggle');
+  if(pilotToggle)pilotToggle.onchange=()=>{const enabled=pilotToggle.checked;run(async()=>{await rpc('sc_mp_set_pilot_v0514',{p_room:room.id,p_enabled:enabled});await refresh()})};
+  const pilotSelect=document.querySelector('#pilot-format');if(pilotSelect)pilotSelect.onchange=()=>pilotFormat=pilotSelect.value;
+  bind('pilot-export',async()=>{const id=room.id,code=room.code,format=pilotFormat;const data=await rpc('sc_mp_pilot_export_v0514',{p_room:id});downloadPilot(data,format,code)});
   const selector=document.querySelector('#scope');if(selector)selector.onchange=()=>scope=selector.value;
   const plans=document.querySelector('#planned');if(plans)plans.onchange=()=>{planned=Number(plans.value);const hint=document.getElementById('match-max');if(hint)hint.textContent=timingHint(timing,planned)};
   document.querySelectorAll('[data-time]').forEach(x=>x.oninput=()=>{timing[x.dataset.time]=Number(x.value);const hint=document.getElementById('match-max');if(hint)hint.textContent=timingHint(timing,first?planned:room.match_limit)});
@@ -149,7 +177,8 @@ function render(){
  }else if(role==='display'){
   app.innerHTML='<div class="broadcast-header"><div><span class="muted">空間解密｜賽事轉播</span><h1>'+E(room.name)+'</h1></div><div><span class="status">'+E(stateName[room.status])+'</span><strong class="broadcast-code">'+E(room.code)+'</strong></div></div>'+(tournament?.matchNo?dashboardHTML(tournament,room,{display:true}):'<article><div class="code">'+E(room.code)+'</div><p class="stat">'+roster.length+' 人入場 · '+ready+' 人準備</p><div class="broadcast-roster">'+roster.map(p=>'<span class="'+(isReady(p)?'ready':'')+'">'+E(p.name)+(isReady(p)?' ✓':'')+'</span>').join('')+'</div></article>')+errorHTML();
  }else{
-  app.innerHTML=overview+'<article><h2>你的代號：'+E(me?.name??'')+'</h2><p>'+E(me?.bio??'')+'</p>'+(room.status==='lobby'?'<p class="muted">答對波次 10／8／6／4 分，同一線索階段答對同分；宣告不符減半。兩次計分機會，每個線索階段限一次；練習答案揭曉時檢核。</p><div class="guide-lobby-actions"><span class="guide-ready-check">✓ 已完成比賽示範</span><button id="ready" '+(!localGuide?.state.complete&&!isReady(me)?'disabled':'')+'>'+(isReady(me)?'取消準備':'我準備好了')+'</button>'+(!isReady(me)?'<button id="guideAgain" class="secondary">重看比賽示範</button>':'')+'</div>':room.status==='ended'?'<p>此次演練已結束。</p>': '<h2>第 '+E(me?.group??'—')+' 組</h2><p>正在同步本場題組，請稍候。若一直無法載入，請通知老師。</p>')+' <button id="back" class="secondary">返回入場頁</button><p class="muted">返回不會移除已加入的名額；要重返房間請輸入原房號。</p></article>'+(groups.length?'<article><h2>同組夥伴</h2><div class="grid">'+roster.filter(p=>p.group===me?.group).map(nameCard).join('')+'</div></article>':'');
+  app.innerHTML=overview+'<article><h2>你的代號：'+E(me?.name??'')+'</h2><p>'+E(me?.bio??'')+'</p>'+(room.status==='lobby'&&room.pilot_enabled?'<p class="pilot-student-notice">本房間已開啟前導試行紀錄：教師將以遊戲代號分析答題、時間與工具操作，不收姓名或手繪內容。</p>':'')+(room.status==='lobby'?'<p class="muted">答對波次 10／8／6／4 分，同一線索階段答對同分；宣告不符減半。兩次計分機會，每個線索階段限一次；練習答案揭曉時檢核。</p><div class="guide-lobby-actions"><span class="guide-ready-check">✓ 已完成比賽示範</span><button id="ready" '+(!localGuide?.state.complete&&!isReady(me)?'disabled':'')+'>'+(isReady(me)?'取消準備':'我準備好了')+'</button>'+(!isReady(me)?'<button id="guideAgain" class="secondary">重看比賽示範</button>':'')+'</div>':room.status==='ended'?'<p>此次演練已結束。</p>'+(room.pilot_enabled?'<p id="pilot-sync-status" class="muted"></p>':''): '<h2>第 '+E(me?.group??'—')+' 組</h2><p>正在同步本場題組，請稍候。若一直無法載入，請通知老師。</p>')+' <button id="back" class="secondary">返回入場頁</button><p class="muted">返回不會移除已加入的名額；要重返房間請輸入原房號。</p></article>'+(groups.length?'<article><h2>同組夥伴</h2><div class="grid">'+roster.filter(p=>p.group===me?.group).map(nameCard).join('')+'</div></article>':'');
+  showPilotStatus();
   bind('ready',async()=>{if(!me||room.status!=='lobby'||(!isReady(me)&&!getGuide(room,me).state.complete))return;await rpc('sc_mp_ready_v051',{p_room:room.id,p_ready:!isReady(me),p_guide_complete:getGuide(room,me).state.complete});await refresh()});
   bind('guideAgain',async()=>{if(!me||isReady(me)||room.status!=='lobby')return;setGuide(getGuide(room,me).id,freshGuide())});
   bind('back',async()=>detach());
@@ -157,14 +186,14 @@ function render(){
 }
 async function anon(){const {data,error}=await db.auth.getSession();if(error)throw Error(error.message);if(data.session){if(!data.session.user.is_anonymous)throw Error('此入口需要匿名身分');return}const r=await db.auth.signInAnonymously();if(r.error)throw Error(r.error.message)}
 async function loadRooms(){myself.rooms=await rpc('sc_my_rooms')}
-function detach(){generation++;gameSeq++;clearTimeout(gameQueued);clearTimeout(roomQueued);gameState=null;gameOverview=[];tournament=null;lastMove=0;for(const c of channels)db.removeChannel(c);channels=[];clearInterval(poll);room=null;displayURL='';localStorage.removeItem(roomKey);connection='連線中'}
+function detach(){generation++;gameSeq++;clearTimeout(gameQueued);clearTimeout(roomQueued);gameState=null;gameOverview=[];tournament=null;lastMove=0;for(const c of channels)db.removeChannel(c);channels=[];clearInterval(poll);room=null;attachPilot();displayURL='';localStorage.removeItem(roomKey);connection='連線中'}
 async function fetchRoom(id){const {data,error}=await db.from('sc_rooms').select('*').eq('id',id).single();if(error)throw Error(error.message);return data}
-function adoptRoom(next){if(room&&next.match_no!==room.match_no){gameSeq++;gameState=null;gameOverview=[];tournament=null;lastMove=0}room=next}
+function adoptRoom(next){if(room&&next.match_no!==room.match_no){gameSeq++;gameState=null;gameOverview=[];tournament=null;lastMove=0}room=next;attachPilot()}
 async function refresh(){if(!room)return;const id=room.id,g=generation;let next;try{next=await fetchRoom(id)}catch(e){if(role==='player'&&g===generation&&room?.id===id){const m=await rpc('sc_my_membership',{p_room:id});if(g===generation&&room?.id===id&&!m){const k=guideStorageKey(id,myself.alias_id);guideSessions.delete(k);try{localStorage.removeItem(k)}catch{}detach();myself=null;error='老師已將你移出入場名單。若尚未開賽，可重新輸入房號加入。';render();return}}throw e}if(g===generation&&room?.id===id&&next.revision>=room.revision){adoptRoom(next);render();queueGame()}}
 async function attach(id,{fromEntry=false}={}){
  const m=await rpc('sc_my_membership',{p_room:id});if(m?.role!==role)throw Error('此身分沒有房間權限');
  const snapshot=await fetchRoom(id);
- detach();myself=m;room=snapshot;localStorage.setItem(roomKey,id);
+ detach();myself=m;room=snapshot;attachPilot();localStorage.setItem(roomKey,id);
  if(role==='player'&&fromEntry&&entryGuide.complete&&room.status==='lobby'){
   // Copy completion into the actual room only once membership is verified.
   // No readiness RPC is sent here; the player must press ready in the lobby.
@@ -232,6 +261,19 @@ function updateClock(){
  if(remain===0&&room?.status==='running'&&!pending&&!tickPending&&Date.now()-tickLast>1500){tickLast=Date.now();sendMove('tick')}
 }
 setInterval(updateClock,250);
+// Separate from the gameplay RPC/clock; never block a scored move on telemetry.
+function showPilotStatus(){
+ const el=document.getElementById('pilot-sync-status');if(!el)return;
+ const {queued,dropped}=pilot.status();
+ el.textContent=(queued?'本裝置待送工具紀錄：'+queued+' 筆。請留在此頁，待顯示 0 筆再離開。':'本裝置待送工具紀錄：0 筆，可以離開。')+(dropped?' 先前有 '+dropped+' 筆未能保留。':'');
+}
+async function syncPilot(){
+ if(db&&role==='player'&&room?.pilot_enabled){
+  await pilot.flush({drain:()=>room?.status==='ended'||gameState?.phase==='aborted',onProgress:showPilotStatus});
+  showPilotStatus();
+ }
+}
+setInterval(syncPilot,5000);
 async function ensureDB(){
  if(db)return db;
  if(!dbInit)dbInit=(async()=>{
