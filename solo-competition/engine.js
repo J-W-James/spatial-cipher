@@ -9,7 +9,7 @@ export function createRound(bank,scope,role,now=Date.now(),timing=DEFAULT_TIMING
  const qs=shuffled(b.questions.map((q,i)=>({...q,id:i})),rng);
  // Eight questions simulate two passes in a five-player group. Computer
  // selection/answering are instantaneous; no preliminary research timer.
- let s={version:2,role,scope,boardId:b.id,cards,qs,target:cards.findIndex(c=>c.id===target),timing:{...timing},started:now,phase:null,phaseStarted:now,deadline:null,roundDeadline:now+ms(role==='host'?qs.length*timing.answer:qs.length*timing.ask+timing.final),log:[],events:[],guesses:[],penalties:0,helpUsed:false,correctionUsed:false,pending:null,marks:{},undo:[],done:null};
+ let s={version:2,fairGuess:true,role,scope,boardId:b.id,cards,qs,target:cards.findIndex(c=>c.id===target),timing:{...timing},started:now,phase:null,phaseStarted:now,deadline:null,roundDeadline:now+ms(role==='host'?qs.length*timing.answer:qs.length*timing.ask+timing.final),log:[],events:[],guesses:[],penalties:0,helpUsed:false,correctionUsed:false,pending:null,marks:{},undo:[],done:null};
  next(s,now);
  return s;
 }
@@ -19,18 +19,29 @@ const unasked=s=>s.qs.map((q,i)=>i).filter(i=>!s.log.some(l=>l.q===i));
 function event(s,kind,at,extra={}){s.events.push({kind,at,elapsed:Math.max(0,at-s.phaseStarted),...extra})}
 function phase(s,p,at,deadline){s.phase=p;s.phaseStarted=at;s.deadline=deadline}
 function finish(s,at,reason,score){
+ // Blind practice receives its truth only after the game is over.
+ for(const g of s.guesses)if(g.practiceOnly&&g.correct===null)g.correct=g.card===s.target;
  s.done={reason,score,elapsed:at-s.started,playElapsed:Math.max(0,at-s.started),candidateCount:candidates(s).length};
  phase(s,'done',at,null);
 }
-const earned=s=>s.guesses.find(g=>g.correct)?.points??0;
+const earned=s=>s.guesses.find(g=>g.correct&&!g.practiceOnly)?.points??0;
 export const HOST_TIMEOUT_GUARD_MS=600;
 export function hostInputLocked(s,now=Date.now()){
  return !!(s&&s.role==='host'&&['answer','correct'].includes(s.phase)&&now<(s.inputLockUntil??0));
 }
-export function canGuess(s){return s.role==='detective'&&['ask','final'].includes(s.phase)&&!s.guesses.some(g=>g.correct)&&s.guesses.length<(s.phase==='final'?2:1)}
+export const scoredUsed=s=>s.guesses.filter(g=>!g.practiceOnly).length;
+export function guessMode(s){
+ if(s.role!=='detective'||!['ask','final'].includes(s.phase)||s.guesses.some(g=>g.correct&&!g.practiceOnly)||s.guesses.length>=s.cards.length)return 'none';
+ if(scoredUsed(s)>=2)return 'practice';
+ const last=s.guesses.filter(g=>!g.practiceOnly).at(-1);
+ if(!last||last.clueCount<s.log.length)return 'score';
+ return s.phase==='final'?'practice':'wait';
+}
+export function canGuess(s){return ['score','practice'].includes(guessMode(s))}
 function final(s,at){
  if(s.role==='host'){finish(s,at,candidates(s).length===1?'computer_solved':'time_limit',Math.max(0,10-s.penalties));return}
- if(s.guesses.some(g=>g.correct)){finish(s,at,'solved',earned(s)-s.penalties);return}
+ if(s.guesses.some(g=>g.correct&&!g.practiceOnly)){finish(s,at,'solved',earned(s)-s.penalties);return}
+ if(s.guesses.length>=s.cards.length){finish(s,at,'attempts_exhausted',earned(s)-s.penalties);return}
  phase(s,'final',at,at+ms(s.timing.final));
 }
 function next(s,at){
@@ -75,11 +86,10 @@ export function move(s,action,value,now=Date.now()){
   }
  }
  if(action==='guess'&&canGuess(s)&&Number.isInteger(value?.card)&&value.card>=0&&value.card<s.cards.length&&['reason','luck'].includes(value.claim)&&!s.guesses.some(g=>g.card===value.card)){
-  const count=candidates(s).length,correct=value.card===s.target,points=correct?((count===1)===(value.claim==='reason')?10:5):0;
-  s.guesses.push({...value,count,correct,points,at:now});event(s,'guess',now,{card:value.card});
-  // An early guess never stops the two passes. One attempt is reserved
-  // for the final phase; if no early guess was made, both remain available.
-  if(s.phase==='final'&&(correct||s.guesses.length===2))finish(s,now,correct?'solved':'attempts_exhausted',points-s.penalties);
+  const count=candidates(s).length,practiceOnly=guessMode(s)==='practice',correct=practiceOnly?null:value.card===s.target,points=correct&&!practiceOnly?((count===1)===(value.claim==='reason')?10:5):0;
+  s.guesses.push({...value,count,correct,points,practiceOnly,clueCount:s.log.length,at:now});event(s,'guess',now,{card:value.card,practiceOnly});
+  // Blind practice cannot solve early or supply a truth oracle.
+  if(s.phase==='final'&&(correct||s.guesses.length>=s.cards.length))finish(s,now,correct?'solved':'attempts_exhausted',points-s.penalties);
   return true;
  }
  return false;

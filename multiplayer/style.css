@@ -612,6 +612,9 @@ body>header>small:last-child{justify-self:end;text-align:right}
 .intro .scope-choice{color:#fff;background:#137c79;border:1px solid #116661;font-weight:700}
 .intro .scope-choice:not(.is-on):hover{background:#0f6663}
 
+/* Blind practice submissions: neutral, not marked wrong. */
+.submitted-indicator{font-size:9px;color:#536774;margin-left:3px;font-weight:600;white-space:nowrap}
+
 /* M0.3 tournament surfaces, independent of player workspace layout. */
 .tournament-admin{display:grid;grid-template-columns:minmax(300px,340px) minmax(0,1fr);gap:18px;align-items:start}
 .tournament-admin article,.tourney-dashboard article{padding:20px}

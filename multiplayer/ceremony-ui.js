@@ -1,7 +1,7 @@
 import {esc} from './math.js';
 export const AWARDS = [
  {kind:'host',name:'金牌主持人',english:'Master Host',desc:'首次回答正確率',minimum:'至少有 3 道已公布的問答；修正、求救、逾時不算首次答對。'},
- {kind:'detective',name:'推理大師',english:'Master Detective',desc:'唯一線索局的完整推理成功率',minimum:'至少 2 個客觀線索已鎖定唯一圖卡的偵探回合；未猜中、未作答均不算成功。'},
+ {kind:'detective',name:'推理大師',english:'Master Detective',desc:'唯一線索局的完整推理成功率',minimum:'至少 2 個客觀線索已鎖定唯一圖卡的偵探回合；只計前 2 次作答；未猜中、未作答均不算成功。'},
  {kind:'question',name:'精準提問者',english:'Master Questioner',desc:'有效提問的加權分割平衡度',minimum:'至少 3 道提問當下尚有兩張以上候選卡的問題；依候選數加權。'}
 ];
 const f=n=>Number(n||0).toLocaleString('zh-TW',{maximumFractionDigits:2});
