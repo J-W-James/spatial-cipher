@@ -15,7 +15,7 @@ export function turnBanner(g,name,live=true){
 export function questionSections(g,selectedQ,canAsk,name){
  const known=new Set(g.log.map(l=>l.q));
  const source=l=>l.outcome==='supplement'?'補充線索・系統公布':l.auto?esc(name(l.by))+' 選題逾時'+(l.askPenalty?' −'+l.askPenalty+' 分・隨機代選':'・系統代選'):esc(name(l.by));
- const rows=[...g.log].reverse().map(l=>'<div class="known-question"><div><small>第 '+code(l.q)+' 題 · '+source(l)+'</small><div>'+mathText(g.questions[l.q-1]?.text)+'</div></div><b class="answer-badge '+(l.answer?'yes':'no')+'">'+(l.answer?'是':'否')+'</b></div>').join('');
+ const rows=[...g.log].reverse().map(l=>'<div class="known-question" title="第 '+code(l.q)+' 題 · '+source(l)+'"><div><small>第 '+code(l.q)+' 題 · '+source(l)+'</small><div>'+mathText(g.questions[l.q-1]?.text)+'</div></div><b class="answer-badge '+(l.answer?'yes':'no')+'">'+(l.answer?'是':'否')+'</b></div>').join('');
  const items=g.questions.map((q,i)=>({id:i+1,code:code(i+1),text:mathText(q.text),selected:selectedQ===i+1,answered:false,disabled:!canAsk||g.pending===i+1})).filter(q=>!known.has(q.id));
  const menu=questionMenu(items).replace('class="question-menu" aria-label="八道命題與已知線索"','class="pending-questions" aria-label="待選問題"');
  return '<div class="two-pass-questions question-menu'+(g.phase==='guess'?' final-clues':'')+'"><div class="question-section-header">已知問答 <b>'+g.log.length+' / 8</b></div><div class="known-questions">'+(rows||'<p class="no-known">尚未公布線索</p>')+'</div>'+(items.length&&g.phase!=='guess'?'<div class="question-section-header available-heading">'+(g.phase==='guess'?'未使用命題':'待選問題')+' <b>'+items.length+'</b></div>'+menu:'')+'</div>';

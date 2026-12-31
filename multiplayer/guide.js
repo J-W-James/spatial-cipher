@@ -19,7 +19,7 @@ const idOK=x=>Number.isInteger(x)&&x>=0&&x<GUIDE_CARDS.length;
 const qOK=x=>Number.isInteger(x)&&x>=0&&x<GUIDE_QUESTIONS.length;
 const letter=i=>'ABCD'[i];
 export function freshGuide(){
- return {step:0,complete:false,question:null,hostDone:false,hostWrong:0,hostOutcome:'',marks:{},undo:[],view:0,rep:'image',zoom:null,selected:null,claim:'',solved:false,feedback:''};
+ return {step:0,complete:false,question:null,hostDone:false,hostWrong:0,hostOutcome:'',marks:{},undo:[],view:0,rep:'image',zoom:null,guessOpen:false,selected:null,claim:'',solved:false,feedback:''};
 }
 export function restoreGuide(raw){
  try{
@@ -31,7 +31,7 @@ export function restoreGuide(raw){
    question:qOK(s.question)?s.question:null,hostDone:s.hostDone===true,hostWrong:Math.min(2,Math.max(0,Math.trunc(Number(s.hostWrong)||0))),
    hostOutcome:['correct','corrected','help','revealed'].includes(s.hostOutcome)?s.hostOutcome:'',
    marks,undo:[],view:s.view===1?1:0,rep:s.rep==='eq'?'eq':'image',zoom:null,
-   selected:idOK(s.selected)?s.selected:null,claim:['luck','reason'].includes(s.claim)?s.claim:'',solved:s.solved===true,feedback:''};
+   guessOpen:s.guessOpen===true&&s.step===4&&!s.solved,selected:(s.guessOpen===true||s.solved===true)&&idOK(s.selected)?s.selected:null,claim:s.guessOpen===true&&['luck','reason'].includes(s.claim)?s.claim:'',solved:s.solved===true,feedback:''};
  }catch{return freshGuide()}
 }
 export function guideFirstReady(s){
@@ -46,14 +46,14 @@ export function guideCanNext(s){
 export function guideAction(s,action,value){
  const n={...s,feedback:''};
  if(action==='replay')return freshGuide();
- if(action==='back'&&s.step>0&&!s.complete){n.step--;n.zoom=null;if(n.step<=3){n.solved=false;n.selected=null;n.claim=''}return n}
+ if(action==='back'&&s.step>0&&!s.complete){n.step--;n.zoom=null;if(n.step<=3){n.solved=false;n.guessOpen=false;n.selected=null;n.claim=''}return n}
  if(action==='next'&&guideCanNext(s)){
   if(s.step===5)n.complete=true;
-  else {n.step++;n.zoom=null;if(n.step===4){n.selected=null;n.claim='';n.solved=false}}
+  else {n.step++;n.zoom=null;if(n.step===4){n.guessOpen=false;n.selected=null;n.claim='';n.solved=false}}
   return n
  }
  if(action==='q'&&s.step===1&&qOK(value)){
-  if(value!==s.question)Object.assign(n,{question:value,hostDone:false,hostWrong:0,hostOutcome:'',marks:{},undo:[],selected:null,claim:'',solved:false});
+  if(value!==s.question)Object.assign(n,{question:value,hostDone:false,hostWrong:0,hostOutcome:'',marks:{},undo:[],guessOpen:false,selected:null,claim:'',solved:false});
   return n
  }
  if(action==='ask'&&s.step===1&&qOK(s.question)){n.step=2;n.zoom=null;return n}
@@ -64,6 +64,8 @@ export function guideAction(s,action,value){
   return n
  }
  if(s.step===2&&s.hostWrong===1&&!s.hostDone&&action==='reveal'){n.hostDone=true;n.hostOutcome='revealed';return n}
+ if(s.step===4&&!s.solved&&action==='guess-open'){n.guessOpen=true;n.zoom=null;n.selected=null;n.claim='';return n}
+ if(s.step===4&&!s.solved&&action==='guess-cancel'){n.guessOpen=false;n.selected=null;n.claim='';return n}
  if(['view','rep','zoom','unzoom','x','o','undo','select','claim','guess'].includes(action)&&[3,4].includes(s.step)&&!s.solved){
   if(action==='view'&&[0,1].includes(value)){n.view=value;return n}
   if(action==='rep'&&['image','eq'].includes(value)){n.rep=value;n.zoom=null;return n}
@@ -75,12 +77,12 @@ export function guideAction(s,action,value){
    return n
   }
   if(action==='undo'&&s.undo.length){n.marks={...s.undo.at(-1)};n.undo=s.undo.slice(0,-1);return n}
-  if(action==='select'&&s.step===4&&idOK(value)){n.selected=value;n.claim='';return n}
-  if(action==='claim'&&s.step===4&&idOK(s.selected)&&['luck','reason'].includes(value)){n.claim=value;return n}
-  if(action==='guess'&&s.step===4&&idOK(s.selected)&&s.claim){
+  if(action==='select'&&s.step===4&&s.guessOpen&&idOK(value)){n.selected=value;n.claim=s.selected===value?s.claim:'';n.zoom=null;return n}
+  if(action==='claim'&&s.step===4&&s.guessOpen&&idOK(s.selected)&&['luck','reason'].includes(value)){n.claim=value;return n}
+  if(action==='guess'&&s.step===4&&s.guessOpen&&idOK(s.selected)&&s.claim){
    if(s.selected!==0)n.feedback='這張卡不符合兩條線索，再試一次。';
    else if(s.claim!=='reason')n.feedback='已有唯一答案！請選「完整推理」。';
-   else {n.solved=true;n.feedback='';n.zoom=null}
+   else {n.solved=true;n.guessOpen=false;n.feedback='';n.zoom=null}
    return n
   }
  }
@@ -96,7 +98,7 @@ const eqs=GUIDE_CARDS.map(eq);
 const figure=(i,s)=>s.rep==='eq'?eqs[i]:figures[i][s.view];
 function guideBoard(s,{mini=false,interactive=false,selectable=false}={}){
  if(interactive&&s.zoom!==null){
-  return '<div class="guide-zoom"><div class="guide-board-title"><b>圖卡 '+letter(s.zoom)+'</b>'+button('unzoom','← 返回圖卡',false,'secondary')+'</div><div class="guide-big-card">'+figure(s.zoom,s)+'</div></div>'
+  return '<div class="guide-zoom"><div class="guide-board-title"><b>圖卡 '+letter(s.zoom)+'</b>'+button('unzoom','← 返回圖卡',false,'secondary')+'</div><div class="guide-big-card">'+figure(s.zoom,s)+'</div>'+(selectable?button('select','選這張作答',false,'guide-main-action',s.zoom):'')+'</div>'
  }
  const tools=interactive?'<div class="guide-tools"><div class="guide-segments">'+[0,1].map(i=>button('view','視角 '+(i+1),s.rep==='eq','secondary'+(s.view===i?' on':''),i,'aria-pressed="'+(s.view===i)+'"')).join('')+'</div><div class="guide-segments">'+[['image','圖形'],['eq','方程式']].map(([v,l])=>button('rep',l,false,'secondary'+(s.rep===v?' on':''),v,'aria-pressed="'+(s.rep===v)+'"')).join('')+'</div>'+button('undo','↶ 復原',!s.undo.length,'secondary')+'</div>':'';
  return '<div class="guide-board'+(mini?' mini':'')+'">'+tools+'<div class="guide-grid">'+GUIDE_CARDS.map((c,i)=>{
@@ -121,18 +123,22 @@ function markPage(s){
 }
 function guessPage(s){
  const first=qOK(s.question)?s.question:0,second=1-first;
- return '<div class="guide-split"><section class="guide-demo-panel"><div class="guide-panel-head"><b>候選圖卡</b><small>直接點圖形選取答案</small></div>'+guideBoard(s,{interactive:!s.solved,selectable:!s.solved})+'</section><section class="guide-demo-panel guide-side">'+timer('最後推理',DEFAULT_TIMING.final)+'<small class="guide-help">示範只問兩題；正式比賽完成兩輪後才進最後推理。</small><b class="guide-list-head">已知問答</b>'+clue(first)+clue(second)+'<div class="guide-guess"><b>猜答案</b><span>已選：'+(idOK(s.selected)?'圖卡 '+letter(s.selected):'尚未選擇')+'</span>'+(s.solved?cue('成功解密！ +5 分（五人組）',true):'<div class="guide-guess-options">'+button('claim','試試運氣',!idOK(s.selected),'secondary'+(s.claim==='luck'?' on':''),'luck','aria-pressed="'+(s.claim==='luck')+'"')+button('claim','完整推理',!idOK(s.selected),'secondary'+(s.claim==='reason'?' on':''),'reason','aria-pressed="'+(s.claim==='reason')+'"')+'</div>'+button('guess','送出猜答',!idOK(s.selected)||!s.claim,'guide-main-action'))+'</div>'+(s.feedback?cue(esc(s.feedback)):'')+'<small class="guide-help">仍有多種可能 → 試試運氣<br>只有唯一答案 → 完整推理</small></section></div>';
+ const selected=idOK(s.selected);
+ const draft=s.solved?cue('成功解密！ 第一波 +10 分（示範）',true):!s.guessOpen?button('guess-open','我知道是哪一張了！',false,'guide-main-action'):
+ '<div class="guide-guess-head"><b>'+(selected?'已選圖卡 '+letter(s.selected):'選擇答案')+'</b>'+button('guess-cancel','取消',false,'secondary')+'</div>'+
+ (selected?'<div class="guide-guess-options">'+button('claim','完整推理<span class="claim-note">已確定唯一答案</span>',false,'secondary'+(s.claim==='reason'?' on':''),'reason','aria-pressed="'+(s.claim==='reason')+'"')+button('claim','試試運氣<span class="claim-note">仍有多種可能</span>',false,'secondary'+(s.claim==='luck'?' on':''),'luck','aria-pressed="'+(s.claim==='luck')+'"')+'</div>'+button('guess','送出答案',!s.claim,'guide-main-action'):cue('請點選左方圖卡。'));
+ return '<div class="guide-split"><section class="guide-demo-panel"><div class="guide-panel-head"><b>候選圖卡</b><small>'+(s.guessOpen?'點圖形選取答案':'依線索判斷')+'</small></div>'+guideBoard(s,{interactive:!s.solved,selectable:!s.solved&&s.guessOpen})+'</section><section class="guide-demo-panel guide-side">'+timer('最後推理',DEFAULT_TIMING.final)+'<small class="guide-help">示範只問兩題；正式比賽完成兩輪後才進最後推理。</small><b class="guide-list-head">已知問答</b>'+clue(first)+clue(second)+'<div class="guide-guess">'+draft+'</div>'+(s.feedback?cue(esc(s.feedback)):'')+'</section></div>';
 }
 function finale(){
- return '<div class="guide-timeline"><div class="guide-timeline-group"><div class="guide-timeline-caption">每位偵探輪流提問兩次</div><div class="guide-timing"><div><small>偵探選題</small><b>'+DEFAULT_TIMING.ask+'<em>秒</em></b></div><span>→</span><div><small>主持人回答</small><b>'+DEFAULT_TIMING.answer+'<em>秒</em></b></div></div><div class="guide-cycle">↻ 兩輪；猜中仍繼續提問</div></div><span class="guide-stage-arrow">→</span><div class="guide-timeline-end"><small>最後推理</small><b>'+DEFAULT_TIMING.final+'<em>秒</em></b></div><span class="guide-stage-arrow">→</span><div class="guide-timeline-end"><small>揭曉、換人</small><b>'+DEFAULT_TIMING.reveal+'<em>秒</em></b></div></div><div class="guide-final-rules"><div><strong>2 次猜答</strong><span>提問中至多一次，最後還能猜。</span></div><div><strong>猜中得分</strong><span>5 人組 +5；推理方式選錯減半。</span></div><div><strong>預設 2 場比賽</strong><span>每場輪流當主持人；下一場重新分組。</span></div></div><div class="guide-ready-note">示範使用預設秒數，正式比賽請看畫面倒數。</div>';
+ return '<div class="guide-timeline"><div class="guide-timeline-group"><div class="guide-timeline-caption">每位偵探輪流提問兩次</div><div class="guide-timing"><div><small>偵探選題</small><b>'+DEFAULT_TIMING.ask+'<em>秒</em></b></div><span>→</span><div><small>主持人回答</small><b>'+DEFAULT_TIMING.answer+'<em>秒</em></b></div></div><div class="guide-cycle">↻ 兩輪；猜中仍繼續提問</div></div><span class="guide-stage-arrow">→</span><div class="guide-timeline-end"><small>最後推理</small><b>'+DEFAULT_TIMING.final+'<em>秒</em></b></div><span class="guide-stage-arrow">→</span><div class="guide-timeline-end"><small>揭曉、換人</small><b>'+DEFAULT_TIMING.reveal+'<em>秒</em></b></div></div><div class="guide-final-rules"><div><strong>2 次猜答</strong><span>提問中至多一次，最後還能猜。</span></div><div><strong>10 → 8 → 6 → 4 分</strong><span>同一組公開線索下答對，同波同分；宣告不符減半。</span></div><div><strong>預設 2 場比賽</strong><span>每場輪流當主持人；下一場重新分組。</span></div></div><div class="guide-ready-note">示範使用預設秒數，正式比賽請看畫面倒數。</div>';
 }
 const titles=['一人主持，其他人解密','輪到你，選一道問題','用秘密圖卡回答','用線索縮小範圍','找出唯一答案','準備上場！'];
 const nextLabels=['開始示範','', '看線索如何公布','繼續取得線索','查看比賽流程','完成示範'];
-export function guideHTML(s,{context='',preview=false}={}){
+export function guideHTML(s,{context='',preview=false,finishLabel='完成示範'}={}){
  const step=s.step;
  if(s.complete)return '<section class="mp-guide guide-completed"><h1>示範完成！</h1><p>你已經準備好開始空間解密。</p>'+button('replay','再玩一次示範',false,'secondary')+'</section>';
  const body=[()=>intro(),()=>askPage(s),()=>hostPage(s),()=>markPage(s),()=>guessPage(s),()=>finale()][step]();
- return '<section class="mp-guide" aria-label="比賽示範"><div class="guide-header"><div><b>空間解密・比賽示範</b><small>・不計分，不倒數</small></div><div class="guide-progress" aria-label="'+(step+1)+' / '+GUIDE_STEPS.length+' 頁">'+GUIDE_STEPS.map((x,i)=>'<span class="'+(i<step?'done':i===step?'current':'')+'" title="'+x+'"></span>').join('')+'<b>'+(step+1)+' / '+GUIDE_STEPS.length+'</b></div></div>'+(context?'<div class="guide-context">'+esc(context)+'</div>':'')+'<h1 tabindex="-1" class="guide-title">'+titles[step]+'</h1><div class="guide-content">'+body+'</div><div class="guide-nav">'+button('back','← 上一步',step===0,'secondary')+'<span>'+GUIDE_STEPS[step]+'</span>'+(step===1?'<span class="guide-nav-spacer"></span>':button('next',nextLabels[step],!guideCanNext(s),'guide-nav-next'))+'</div></section>';
+ return '<section class="mp-guide" aria-label="比賽示範"><div class="guide-header"><div><b>空間解密・比賽示範</b><small>・不計分，不倒數</small></div><div class="guide-progress" aria-label="'+(step+1)+' / '+GUIDE_STEPS.length+' 頁">'+GUIDE_STEPS.map((x,i)=>'<span class="'+(i<step?'done':i===step?'current':'')+'" title="'+x+'"></span>').join('')+'<b>'+(step+1)+' / '+GUIDE_STEPS.length+'</b></div></div>'+(context?'<div class="guide-context">'+esc(context)+'</div>':'')+'<h1 tabindex="-1" class="guide-title">'+titles[step]+'</h1><div class="guide-content">'+body+'</div><div class="guide-nav">'+button('back','← 上一步',step===0,'secondary')+'<span>'+GUIDE_STEPS[step]+'</span>'+(step===1?'<span class="guide-nav-spacer"></span>':button('next',step===5?esc(finishLabel):nextLabels[step],!guideCanNext(s),'guide-nav-next'))+'</div></section>';
 }
 export function bindGuide(container,onAction){
  container.querySelectorAll('[data-guide-action]').forEach(b=>b.onclick=()=>{

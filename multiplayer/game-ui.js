@@ -1,4 +1,4 @@
-import {roundStatus,boardTools,viewControls,hostBoard,boardArea,prepQuestions,questionMenu,askPanel,guessPanel,hostMetrics,hostQuestion,resultFigure} from './competition-ui.js';
+import {roundStatus,boardTools,viewControls,hostBoard,boardArea,prepQuestions,questionMenu,askPanel,guessPanel,freshGuessDraft,pickGuess,hostMetrics,hostQuestion,resultFigure} from './competition-ui.js';
 import {drawSoloCard} from './cards.js';
 import {esc,mathText,eq,twoPoints} from './math.js';
 import {DRAFT_VIEWS,freshDraft,draftCanvas,draftClick} from './draft.js';
@@ -24,7 +24,7 @@ function initLocal(room,g){
  local.marks=local.marks||{};local.undo=local.undo||[];local.view=local.view||0;local.rep=local.rep||'image';local.filter=local.filter||'all';
  if(!local.drafts&&g.alias===g.host){try{local.drafts=JSON.parse(localStorage.getItem(storagePrefix(room,g)+'prep')||'{}').drafts}catch{}}
  local.drafts=local.drafts||freshDraft();local.pen=local.pen||0;local.tool=local.tool||'line';
- local.selected=null;local.claim='';local.selectedQ=null;
+ local.selected=null;local.guessDraft=freshGuessDraft();local.guessAtUsed=null;local.selectedQ=null;
  if(g.phase!=='prep'&&g.alias!==g.host&&local.rep==='points')local.rep='image';
 }
 function save(){try{localStorage.setItem(key,JSON.stringify(local))}catch{}}
@@ -49,7 +49,7 @@ function sketchPanel(v,focused=false){
 }
 const planes=()=>'<div class="sketch-panels three-views" aria-label="三個坐標平面投影手繪草稿">'+['xy','yz','xz'].map(v=>sketchPanel(v)).join('')+'</div>';
 const detectiveScratch=()=>'<section class="inline-sketch detective-scratch" id="detective-scratch" aria-label="手繪草稿">'+sketchTools()+'<div class="detective-drafts">'+sketchPanel('space')+planes()+'</div><a class="scratch-jump" href="#detective-cards">↑ 返回圖卡</a></section>';
-function focusedWorkspace(g,isHost,eqNote,cardHTML){
+function focusedWorkspace(g,isHost,eqNote,cardHTML,canGuess=false){
  const ws=isHost?'host-board host-workspace':'board-area detective-workspace',sheet=focusMode?.startsWith('sheet:')?focusMode.slice(6):null;
  const title=sheet?mathText(DRAFT_VIEWS[sheet]):isHost?'秘密資料':'圖卡 '+code(local.selected);
  const tab=(k,label)=>'<button type="button" class="segment'+(k===focusMode?' is-on':'')+'" data-a="'+(k==='secret'?'zoom-secret':k==='card'?'zoom-open':'zoom-sheet-'+k.slice(6))+'" aria-pressed="'+(k===focusMode)+'">'+label+'</button>';
@@ -61,7 +61,7 @@ function focusedWorkspace(g,isHost,eqNote,cardHTML){
   controls='<div class="focus-controls">'+viewControls({view:local.view,rep:local.rep,host:isHost});
   if(!isHost){
    controls+='<div class="row focus-card-nav">'+uiBtn('zoom-prev','‹ 上一張',neighboringCard(g,-1)===null)+uiBtn('zoom-next','下一張 ›',neighboringCard(g,1)===null)+'</div>';
-   controls+='<div class="row focus-marks">'+['X','O'].map(v=>'<button type="button" class="mark '+(v==='X'?'mark-x':'mark-o')+(local.marks[local.selected]===v?' active':'')+'" data-mark="'+v+'" data-i="'+local.selected+'" aria-pressed="'+(local.marks[local.selected]===v)+'">'+(v==='X'?'× 排除':'○ 保留')+'</button>').join('')+'</div>';
+   controls+='<div class="row focus-marks">'+['X','O'].map(v=>'<button type="button" class="mark '+(v==='X'?'mark-x':'mark-o')+(local.marks[local.selected]===v?' active':'')+'" data-mark="'+v+'" data-i="'+local.selected+'" aria-pressed="'+(local.marks[local.selected]===v)+'">'+(v==='X'?'× 排除':'○ 保留')+'</button>').join('')+(local.guessDraft.open&&canGuess?uiBtn('guess-pick-view','選這張作答',(g.guesses||[]).some(x=>x.choice===local.selected)||!visibleCard(local.selected),'primary'):'')+'</div>';
   }
   controls+='</div>';
   body='<div class="focus-figure'+(local.rep==='image'?' is-image':' is-data')+'">'+eqNote+cardHTML(isHost?g.secret:g.cards[local.selected-1])+'</div>'+(local.rep==='image'?'<small class="muted focus-note">線條遮蓋不代表空間前後。</small>':'');
@@ -76,6 +76,10 @@ export function renderGame(app,g,room,{send,render,errorHTML,connection}){
  const host=g.host===g.alias,paused=room.status==='paused',ended=room.status==='ended'||g.phase==='aborted',live=!paused&&!ended;
  const isPrep=g.phase==='prep',isResult=g.phase==='round_end',isMatch=g.phase==='match_end';
  const active=!ended&&!isMatch&&!isResult;
+ const canGuess=live&&!host&&active&&!isPrep&&(v05?g.canGuess===true:(g.phase==='question'||g.phase==='guess')&&g.used<2&&!(g.phase==='guess'&&g.windowSubmitted));
+ if(local.guessDraft.open&&(local.guessAtUsed!==g.used||g.solved||!active||host||isPrep||!canGuess&&!paused))local.guessDraft=freshGuessDraft();
+ const hasGuessed=k=>(g.guesses||[]).some(x=>x.choice===k);
+ const chooseAnswer=k=>{if(canGuess&&local.guessDraft.open&&g.cards?.[k-1]&&visibleCard(k)&&!hasGuessed(k))local.guessDraft=pickGuess(local.guessDraft,k)};
  const oldMenu=app.querySelector?.(v05?'.pending-questions':'.question-menu'),oldScroll=oldMenu?.scrollTop||0,knownScroll=lastKnown===g.log.length?(app.querySelector?.('.known-questions')?.scrollTop||0):0,oldWorkspace=app.querySelector?.('.host-workspace, .detective-workspace'),workspaceScroll=oldWorkspace?.scrollTop||0;
  const me=esc(name(g.alias)),meta='第 '+(g.matchNo??room.match_no??1)+' 場 · 第 '+g.group+' 組 · '+esc(scopeName[g.scope])+' · '+me;
  const team='<details class="team-info"><summary>組員</summary><div class="team-list">'+g.players.map(a=>'<span class="player-pill '+(a===g.alias?'self':'')+'">'+esc(name(a))+(a===g.host?' · 主持':a===g.turn&&g.phase==='question'?' · 提問':'')+(isPrep&&g.prepared.includes(a)?' ✓':'')+(isResult&&g.nextReady.includes(a)?' ✓':'')+'</span>').join('')+'</div></details>';
@@ -95,7 +99,7 @@ export function renderGame(app,g,room,{send,render,errorHTML,connection}){
   content='<article><h2>'+(ended?'賽事已結束':'第 '+(g.matchNo??room.match_no??1)+' 場完成！')+'</h2><p class="muted">'+meta+'</p><p>'+(ended?'全班完整完成的場次才列入累計排名。':'每位玩家都完成一次主持。請留在此頁，不用重新入場；老師啟動下一場時將自動重新分組。')+'</p>'+scoreTable(g.scores,name)+'</article>';
  }else if(isResult){
   left=resultFigure({code:code(g.target),figure:g.cards?.[g.target-1]?picture(g.cards[g.target-1],local.view,true):'',extra:(g.cards?.[g.target-1]?relationHTML(g.cards[g.target-1]):'')+'<details class="result-board-review"><summary>回顧本輪 16 張圖卡</summary><div class="result-mini-grid">'+(g.cards||[]).map((c,i)=>'<div class="'+(i+1===g.target?'true-result-card':'')+'"><b>'+code(i+1)+(i+1===g.target?' ✓':'')+'</b>'+picture(c,0,i+1===g.target)+'</div>').join('')+'</div></details>'});
-  right='<article class="result-details">'+status+'<h2>答案：圖卡 '+code(g.target)+'</h2><p>'+esc(reasonName[g.finishReason]||'回合結束')+'</p><p>'+g.nextReady.length+' / '+g.total+' 人準備下一步</p>'+(g.nextReady.includes(g.alias)?'<p class="status">等待同組玩家或換人時間結束</p>':action('advance',g.round===g.total?'查看本場結果':'準備下一輪'))+'<div class="result-rows">'+(g.allGuesses||[]).map(x=>'<p><b>'+esc(name(x.alias))+'</b> · '+code(x.choice)+' · '+(x.claim==='reason'?'完整推理':'試試運氣')+' · '+(x.correct?'正確':'錯誤')+' · 當時 '+x.candidateCount+' 張符合 · '+fmt(x.points)+' 分</p>').join('')+'</div>'+scoreTable(g.scores,name)+logHTML+'</article>';
+  right='<article class="result-details">'+status+'<h2>答案：圖卡 '+code(g.target)+'</h2><p>'+esc(reasonName[g.finishReason]||'回合結束')+'</p><p>'+g.nextReady.length+' / '+g.total+' 人準備下一步</p>'+(g.nextReady.includes(g.alias)?'<p class="status">等待同組玩家或換人時間結束</p>':action('advance',g.round===g.total?'查看本場結果':'準備下一輪'))+(g.waveScoring?'<p class="muted">依答對時的公開線索階段分波：10／8／6／4 分，同波同分。</p>':'')+'<div class="result-rows">'+(g.allGuesses||[]).map(x=>'<p><b>'+esc(name(x.alias))+'</b> · '+code(x.choice)+' · '+(x.claim==='reason'?'完整推理':'試試運氣')+' · '+(x.correct?'正確':'錯誤')+' · 當時 '+x.candidateCount+' 張符合'+(x.claimGrace?'（線索交界緩衝，先前 '+x.claimViewCount+' 張）':'')+(x.scoreWave!=null?' · 第 '+x.scoreWave+' 波（'+x.clueCount+' 條線索，基礎 '+fmt(x.basePoints)+' 分）':'')+' · '+fmt(x.points)+' 分</p>').join('')+'</div>'+scoreTable(g.scores,name)+logHTML+'</article>';
  }else if(isPrep||host){
   left=focusMode?focusedWorkspace(g,true,eqNote,cardHTML):hostBoard({toolbar,eqNote,figure:cardHTML(g.secret),rep:local.rep,space:local.rep==='image'?'':sketchPanel('space'),tools:sketchTools(),planes:planes()});
   if(isPrep){
@@ -111,17 +115,14 @@ export function renderGame(app,g,room,{send,render,errorHTML,connection}){
    right='<article class="host-controls answer-controls">'+status+banner+'<div class="panel-heading"><h2>主持人工作區</h2><small>已回答 '+g.log.length+' / 8 題 · 第 '+g.round+' / '+g.total+' 回合</small></div>'+hostMetrics({score:Math.max(0,2*g.total-g.hostPenalty),helpUsed:g.helpUsed,correctionUsed:g.correctionUsed})+work+'</article>';
   }
  }else{
-  const canAsk=live&&g.phase==='question'&&g.turn===g.alias,canGuess=live&&(v05?g.canGuess===true:(g.phase==='question'||g.phase==='guess')&&g.used<2&&!(g.phase==='guess'&&g.windowSubmitted));
-  const wrongCodes=(g.guesses||[]).filter(x=>x.correct===false).map(x=>code(x.choice));
-  const isWrong=k=>(g.guesses||[]).some(x=>x.choice===k);
-  left=focusMode?focusedWorkspace(g,false,eqNote,cardHTML):boardArea({toolbar,eqNote,scratch:detectiveScratch(),items:(g.cards||[]).map((c,i)=>{const k=i+1,m=local.marks[k];return {id:k,code:code(k),mark:m,selected:local.selected===k,wrong:(g.guesses||[]).some(x=>x.choice===k&&x.correct===false),hidden:!visibleCard(k),html:cardHTML(c)}})});
+  const canAsk=live&&g.phase==='question'&&g.turn===g.alias;
+  left=focusMode?focusedWorkspace(g,false,eqNote,cardHTML,canGuess):boardArea({toolbar,eqNote,picking:canGuess&&local.guessDraft.open,scratch:detectiveScratch(),items:(g.cards||[]).map((c,i)=>{const k=i+1,m=local.marks[k];return {id:k,code:code(k),mark:m,selected:local.guessDraft.open?local.guessDraft.choice===k:local.selected===k,wrong:(g.guesses||[]).some(x=>x.choice===k&&x.correct===false),hidden:!visibleCard(k),html:cardHTML(c)}})});
   const answered=new Map(g.log.map(l=>[l.q,l]));
   const menu=v05?questionSections(g,local.selectedQ,canAsk,name):questionMenu(g.questions.map((q,i)=>({id:i+1,code:code(i+1),text:mathText(q.text),selected:local.selectedQ===i+1,answered:answered.has(i+1),answer:answered.get(i+1)?.answer,disabled:!canAsk})));
   const picked=canAsk&&local.selectedQ?g.questions[local.selectedQ-1]:null;
   const watching=g.phase==='answer'||g.phase==='correct'?'<b>'+(g.pendingAuto?'系統代選':esc(name(g.pendingBy))+' 提問')+'：</b> '+mathText(g.questions[g.pending-1]?.text):g.phase==='guess'?(g.trigger?esc(name(g.trigger))+' 已發起同步猜答。':'最後猜答。')+' 已送出 '+g.windowSubmitters.length+' 人。':!canAsk?'等待 '+esc(name(g.turn))+' 選題；你仍可整理圖卡。':'';
-  const sel=selected(g);
-  const waiting=v05?(g.solved?(g.phase==='guess'?'你已成功解密！等待回合結束，暫時不要公布答案。':'你已成功解密！請繼續完成自己的提問，暫時不要公布答案。'):g.used>=2?'兩次猜答機會已用完。':paused?'比賽已暫停。':g.used===1&&g.phase!=='guess'?'已使用搶答機會；另一次保留到最後推理。':'請繼續整理線索。'):g.windowSubmitted&&g.phase==='guess'?'已送出，等待同步結算。':g.used>=2?'兩次猜答機會已用完。':paused?'比賽已暫停。':'等待主持人回答，你仍可整理圖卡。';
-  right='<article class="detective-controls">'+status+(v05?banner:'<div class="panel-heading"><h2>'+(g.phase==='guess'?'同步猜答':canAsk?'輪到你提問':'提問取得線索')+'</h2><span class="count-pill">已知 '+g.log.length+' / 8</span></div>')+menu+(v05&&g.phase==='guess'?'':askPanel({canAsk,selected:!!picked,text:picked?mathText(picked.text):'',note:picked?.note?mathText(picked.note):'',button:act,waiting:v05?(g.phase==='answer'||g.phase==='correct'?watching:g.windowSubmitters.length?'已有 '+g.windowSubmitters.length+' 位偵探送出過猜答；'+(g.phase==='guess'?'請完成最後推理。':'提問照常進行。'):''):watching}))+guessPanel({selectedCode:sel?code(sel):'',claim:local.claim,remaining:g.solved&&v05?0:Math.max(0,2-g.used),wrong:!!sel&&isWrong(sel),wrongCodes,canGuess,button:uiBtn,submitLabel:'送出猜答',submitHint:v05?(g.phase==='guess'?'利用全部已知線索推理；結果只有自己看得到。':'搶答不暫停提問；另一次機會保留到最後推理。'):g.phase==='question'?'送出後開啟同步猜答，其他偵探可跟答。':'',waiting,pass:!v05&&live&&g.phase==='guess'&&!g.windowSubmitted&&g.used<2})+'</article>';
+  const waiting=v05?(g.solved?(g.phase==='guess'?'你已成功解密！等待回合結束，暫時不要公布答案。'+(g.waveScoring?' 得分將於揭曉公布。':''):'你已成功解密！請繼續完成自己的提問，暫時不要公布答案。'+(g.waveScoring?' 得分將於揭曉公布。':'')):g.used>=2?'兩次猜答機會已用完。':paused?'比賽已暫停。':g.used===1&&g.phase!=='guess'?'已使用搶答機會；另一次保留到最後推理。':'請繼續整理線索。'):g.windowSubmitted&&g.phase==='guess'?'已送出，等待同步結算。':g.used>=2?'兩次猜答機會已用完。':paused?'比賽已暫停。':'等待主持人回答，你仍可整理圖卡。';
+  right='<article class="detective-controls">'+status+(v05?banner:'<div class="panel-heading"><h2>'+(g.phase==='guess'?'同步猜答':canAsk?'輪到你提問':'提問取得線索')+'</h2><span class="count-pill">已知 '+g.log.length+' / 8</span></div>')+menu+(v05&&g.phase==='guess'?'':askPanel({canAsk,selected:!!picked,text:picked?mathText(picked.text):'',note:picked?.note?mathText(picked.note):'',button:act,waiting:v05?(g.phase==='answer'||g.phase==='correct'?watching:g.windowSubmitters.length?'已有 '+g.windowSubmitters.length+' 位偵探送出過猜答；'+(g.phase==='guess'?'請完成最後推理。':'提問照常進行。'):''):watching}))+guessPanel({open:local.guessDraft.open,selectedCode:local.guessDraft.choice===null?'':code(local.guessDraft.choice),claim:local.guessDraft.claim,remaining:g.solved&&v05?0:Math.max(0,2-g.used),wrong:hasGuessed(local.guessDraft.choice),canGuess,button:uiBtn,waiting,pass:!v05&&live&&g.phase==='guess'&&!g.windowSubmitted&&g.used<2})+'</article>';
  }
  if(!content)content='<div class="game-shell '+(isResult?'result-shell':isPrep||host?'host-shell':'detective-shell')+'"><div class="match-layout">'+left+right+'</div></div>';
  app.innerHTML=content;
@@ -150,17 +151,23 @@ export function renderGame(app,g,room,{send,render,errorHTML,connection}){
   else if(a.startsWith('sketchclear-')){const d=local.drafts[a.slice(12)];d.items=[];d.pending=null;redraw()}
   else if(['all','keep','exclude'].includes(a)){local.filter=a;redraw()}
   else if(a==='undo'){if(local.undo.length)local.marks=local.undo.pop();redraw()}
-  else if(a==='luck'||a==='reason'){local.claim=a;redraw()}
+  else if(a==='guess-open'){
+   if(!canGuess)return;local.guessDraft={...freshGuessDraft(),open:true};local.guessAtUsed=g.used;focusMode=null;restoreScroll=0;redraw();
+   app.querySelector?.('#detective-cards')?.scrollIntoView?.({block:'nearest'});
+  }
+  else if(a==='guess-cancel'){local.guessDraft=freshGuessDraft();redraw()}
+  else if(a==='guess-pick-view'){chooseAnswer(local.selected);setFocus(app,null);redraw()}
+  else if(a==='luck'||a==='reason'){if(canGuess&&local.guessDraft.open&&local.guessDraft.choice!==null){local.guessDraft.claim=a;redraw()}}
   else if(live){
    if(a==='confirmAsk')send('ask',{p_choice:local.selectedQ});
-   else if(a==='guess')send('guess',{p_choice:selected(g),p_claim:local.claim});
+   else if(a==='guess'){const d=local.guessDraft;if(canGuess&&d.open&&d.choice!==null&&d.claim&&!hasGuessed(d.choice))send('guess',{p_choice:d.choice,p_claim:d.claim})}
    else if(a==='yes'||a==='no')send(g.phase==='correct'?'correct':'answer',{p_answer:a==='yes'});
    else if(a==='ready')send('prepare');
    else send(a);
   }
  });
  on('[data-q]',b=>{if(b.disabled)return;local.selectedQ=Number(b.dataset.q);redraw()});
- on('[data-select]',b=>{if(b.disabled)return;local.selected=Number(b.dataset.select);redraw()});
+ on('[data-select]',b=>{if(b.disabled)return;local.selected=Number(b.dataset.select);chooseAnswer(local.selected);redraw();if(local.guessDraft.open)app.querySelector?.('.guess-panel')?.scrollIntoView?.({block:'nearest'})});
  on('[data-mark]',b=>{mark(Number(b.dataset.i),b.dataset.mark);redraw()});
  app.querySelectorAll('[data-pt]').forEach(b=>b.onclick=e=>{
   if(!active)return;const v=b.dataset.plane,d=local.drafts[v];if(!d)return;

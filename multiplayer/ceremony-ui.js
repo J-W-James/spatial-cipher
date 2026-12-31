@@ -16,10 +16,24 @@ export function ceremonyFrame(c,now=Date.now()){
  const shown=c.revealAll?ranks: ranks.filter((n,i)=>seconds>=rankTimes[final?'final':'match'][i]);
  return {awardCount,shown,done:c.revealAll||seconds>=(final?28:19),key:[c.kind,c.matchNo,c.startedAt,+!!c.revealAll,awardCount,shown.length,c.revealAll||seconds>=(final?28:19)].join(':')};
 }
-function awardHTML(a,c,room,visible,featured=false){
+// A very large tie should not require touching the projector. Hold at
+// each end, then cycle through all names. Ordinary short lists never move.
+export function awardScrollOffset(max,elapsedMs){
+ if(max<=0)return 0;
+ const hold=1800,travel=Math.max(2200,max*45),t=Math.max(0,elapsedMs)%(2*hold+2*travel);
+ if(t<hold)return 0;
+ if(t<hold+travel)return Math.round(max*(t-hold)/travel);
+ if(t<2*hold+travel)return max;
+ return Math.round(max*(1-(t-2*hold-travel)/travel));
+}
+function awardHTML(a,c,room,visible,featured=false,focus=false){
  if(!visible)return '<div class="award-tile waiting"><span>✦</span><strong>'+a.name+'</strong><small>即將揭曉</small></div>';
  const list=c.payload.awards?.find(x=>x.kind===a.kind)?.winners||[];
- return '<div class="award-tile revealed'+(featured?' featured':'')+'"><small>'+a.english+'</small><h3>'+a.name+'</h3><p>'+a.desc+'</p>'+(list.length?'<div class="award-names">'+list.map(w=>'<div><strong>'+esc(name(room,w.alias))+'</strong><b>'+f(w.rate)+'%</b><small>'+f(w.samples)+' '+(a.kind==='detective'?'回合':'題')+' · '+f(w.numerator)+' / '+f(w.denominator)+'</small></div>').join('')+'</div>':'<p class="award-none">本次無人達獲獎條件</p>')+'</div>';
+ const details=w=>f(w.samples)+' '+(a.kind==='detective'?'回合':'題')+' · '+f(w.numerator)+' / '+f(w.denominator);
+ let names='<p class="award-none">本次無人達獲獎條件</p>';
+ if(list.length&&focus)names='<div class="award-names'+(list.length>5?' many':'')+'">'+list.map(w=>'<div><strong>'+esc(name(room,w.alias))+'</strong><b>'+f(w.rate)+'%</b><small>'+details(w)+'</small></div>').join('')+'</div>';
+ else if(list.length)names='<b class="award-rate">'+f(list[0].rate)+'%</b><div class="award-summary-names'+(list.length>5?' many':'')+'">'+list.map(w=>'<span class="winner-chip" title="'+esc(details(w))+'"><span>'+esc(name(room,w.alias))+'</span><small>'+f(w.numerator)+'/'+f(w.denominator)+'</small></span>').join('')+'</div>';
+ return '<div class="award-tile revealed'+(featured?' featured':'')+'"><small>'+a.english+'</small><h3>'+a.name+'</h3><p>'+a.desc+'</p>'+names+'</div>';
 }
 function rankHTML(n,c,room,shown,fresh=false){
  if(!shown)return '<div class="podium-rank rank-'+n+' waiting"><div class="rank-medal">'+n+'</div><span>待揭曉</span></div>';
@@ -32,7 +46,7 @@ export function ceremonyHTML(c,room,now=Date.now()){
  const allRanks=frame.shown.length===6;
  const focus=final&&!frame.shown.length&&!c.revealAll;
  const current=frame.done||c.revealAll?null:frame.shown.at(-1);
- const awardPanel=final?'<div class="award-grid">'+AWARDS.map((a,i)=>awardHTML(a,c,room,i<frame.awardCount,focus&&i===frame.awardCount-1)).join('')+'</div>':'';
+ const awardPanel=final?'<div class="award-grid">'+AWARDS.map((a,i)=>awardHTML(a,c,room,i<frame.awardCount,focus&&i===frame.awardCount-1,focus)).join('')+'</div>':'';
  const stageTitle=focus?'特別獎揭曉':final?'總成績頒獎':'本場前六名';
  return '<section class="ceremony-stage'+(focus?' special-focus':'')+'" aria-label="'+(final?'總頒獎':'本場成績播報')+'"><div class="ceremony-head"><div><span class="ceremony-kicker">SPATIAL CIPHER · '+(final?'FINAL CEREMONY':'MATCH RESULTS')+'</span><h1>'+stageTitle+'</h1><p>'+esc(room.name)+' · '+(final?'已結算 '+count+' 場':'第 '+c.matchNo+' 場')+'</p></div><div class="ceremony-emblem" aria-hidden="true">◇</div></div>'+awardPanel+
  '<div class="ceremony-podium-label">'+(final?'總排名':'本場排名')+'</div><div class="ceremony-podium">'+[2,1,3].map(n=>rankHTML(n,c,room,shown(n),n===current)).join('')+'</div><div class="ceremony-lower">'+[4,5,6].map(n=>rankHTML(n,c,room,shown(n),n===current)).join('')+'</div><div class="ceremony-foot">'+(allRanks?'同分並列，名次不強制拆分。':focus?'三項特別獎依序揭曉。':'成績將依第六名至第一名逐步揭曉。')+'<span>'+ (frame.done?'公布完畢 · 等待教師指令':'播報中')+'</span></div></section>';

@@ -13,10 +13,10 @@ export function boardTools({button,view,rep,filter,undoAvailable,host=false}){
 export function hostBoard({toolbar,eqNote='',figure,rep,space='',tools='',planes=''}){
  return '<article class="host-board host-workspace" data-host-rep="'+rep+'"><div class="panel-heading"><h2>秘密資料</h2><button type="button" class="secondary focus-source-btn" data-a="zoom-secret">⤢ 放大</button>'+toolbar+'</div><div class="host-drawing-tools">'+tools+'</div><div class="host-source-row'+(rep==='image'?' source-image':' source-data')+'"><div class="host-source"><div class="host-figure">'+eqNote+figure+'</div>'+(rep==='image'?'<small class="muted host-note">線條遮蓋不代表空間前後。</small>':'')+'</div>'+space+'</div>'+planes+'</article>';
 }
-export function boardArea({toolbar,eqNote,items,scratch=''}){
- return '<article class="board-area detective-workspace"><div class="board-stage" id="detective-cards">'+toolbar+eqNote+'<div class="board-grid" aria-label="四乘四候選圖卡">'+items.map(c=>{
+export function boardArea({toolbar,eqNote,items,scratch='',picking=false}){
+ return '<article class="board-area detective-workspace"><div class="board-stage" id="detective-cards">'+toolbar+eqNote+'<div class="board-grid'+(picking?' picking-answer':'')+'" aria-label="四乘四候選圖卡">'+items.map(c=>{
   const title=c.code+(c.wrong?'（已猜錯）':'');
-  return '<div class="board-card '+(c.mark==='X'?'marked-x ':'')+(c.mark==='O'?'marked-o ':'')+(c.selected?'selected ':'')+(c.wrong?'wrong-card ':'')+'"><div class="card-top"><button data-mark="X" data-i="'+c.id+'" aria-label="排除圖卡 '+c.code+'" aria-pressed="'+(c.mark==='X')+'" class="mark mark-x '+(c.mark==='X'?'active':'')+'">×</button><b class="card-number">'+c.code+(c.wrong?'<span class="wrong-indicator">錯</span>':'')+'</b><button data-mark="O" data-i="'+c.id+'" aria-label="保留圖卡 '+c.code+'" aria-pressed="'+(c.mark==='O')+'" class="mark mark-o '+(c.mark==='O'?'active':'')+'">○</button></div><button class="card-image" data-select="'+c.id+'" aria-label="選取圖卡 '+title+'" aria-pressed="'+!!c.selected+'" '+(c.hidden?'disabled':'')+'>'+(c.hidden?'<span class="hidden-card">已篩選</span>':c.html)+'</button><button type="button" class="card-zoom" data-a="zoom-card-'+c.id+'" aria-label="放大圖卡 '+c.code+'" title="放大圖卡 '+c.code+'" '+(c.hidden?'disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.3"/><path d="m15 15 5 5"/></svg></button></div>';
+  return '<div class="board-card '+(c.mark==='X'?'marked-x ':'')+(c.mark==='O'?'marked-o ':'')+(c.selected?'selected ':'')+(c.wrong?'wrong-card ':'')+'"><div class="card-top"><button data-mark="X" data-i="'+c.id+'" aria-label="排除圖卡 '+c.code+'" aria-pressed="'+(c.mark==='X')+'" class="mark mark-x '+(c.mark==='X'?'active':'')+'">×</button><b class="card-number">'+c.code+(c.wrong?'<span class="wrong-indicator">錯</span>':'')+'</b><button data-mark="O" data-i="'+c.id+'" aria-label="保留圖卡 '+c.code+'" aria-pressed="'+(c.mark==='O')+'" class="mark mark-o '+(c.mark==='O'?'active':'')+'">○</button></div><button class="card-image" data-select="'+c.id+'" aria-label="選取圖卡 '+title+'" aria-pressed="'+!!c.selected+'" '+((c.hidden||picking&&c.wrong)?'disabled':'')+'>'+(c.hidden?'<span class="hidden-card">已篩選</span>':c.html)+'</button><button type="button" class="card-zoom" data-a="zoom-card-'+c.id+'" aria-label="放大圖卡 '+c.code+'" title="放大圖卡 '+c.code+'" '+(c.hidden?'disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.3"/><path d="m15 15 5 5"/></svg></button></div>';
  }).join('')+'</div><a class="scratch-jump" href="#detective-scratch">↓ 手繪草稿在圖卡下方</a></div>'+scratch+'</article>';
 }
 export function prepQuestions(items){
@@ -29,14 +29,23 @@ export function askPanel({canAsk,selected,text='',note='',button,waiting=''}){
  if(!canAsk)return waiting?'<div class="ask-wait">'+waiting+'</div>':'';
  return '<div class="selected-question'+(!selected?' unselected-question':'')+'"><div class="selected-question-text">'+(selected?'<b>'+text+'</b>'+(note?'<p>'+note+'</p>':''):'先點選上方一道命題。')+'</div>'+button('confirmAsk','確認提問',!selected,'primary confirm-ask')+'</div>';
 }
-export function guessPanel({selectedCode='',claim,remaining,wrong=false,wrongCodes=[],canGuess=true,button,submitLabel='送出猜答',submitHint='',waiting='',pass=false}){
- const hint=wrong?'這張已猜錯，請另選一張。':!selectedCode?'點選左方的圖形或方程式，不是 O／X。':!claim?'仍有多種可能：試試運氣；已推得唯一答案：完整推理。':(submitHint||'確認圖卡與推理方式後，送出猜答。');
- const canClaim=canGuess&&!!selectedCode&&!wrong;
- return '<section class="guess-panel"><div class="guess-heading"><h2>猜答案</h2><span class="count-pill">剩 '+remaining+' / 2 次</span></div>'
- +'<div class="guess-selection"><b>'+(selectedCode?'已選：圖卡 '+selectedCode:'尚未選擇圖卡')+'</b>'+button('zoom-open','放大查看',!selectedCode,'secondary zoom-selected')+'</div>'
- +'<p class="guess-hint" role="status">'+(canGuess?hint:waiting||'目前不能送出猜答，你仍可選卡與整理 O／X。')+'</p>'
- +'<div class="guess-actions">'+button('luck','試試運氣',!canClaim,claim==='luck'?'selected-tool':'secondary')+button('reason','完整推理',!canClaim,claim==='reason'?'selected-tool':'secondary')+button('guess',submitLabel,!canClaim||!claim,'primary submit-guess')+(pass?button('pass','這次不猜',false,'secondary pass-guess'):'')+'</div>'
- +(wrongCodes.length?'<small class="guess-history">已猜錯：'+wrongCodes.join('、')+'</small>':'')+'</section>';
+// The draft is private UI state. Merely opening, selecting or cancelling cannot send a move.
+export const freshGuessDraft=()=>({open:false,choice:null,claim:''});
+export function pickGuess(draft,choice){
+ if(!draft.open)return draft;
+ return {...draft,choice,claim:draft.choice===choice?draft.claim:''};
+}
+export function guessPanel({open=false,selectedCode='',claim='',remaining,wrong=false,canGuess=true,button,submitLabel='送出答案',waiting='',pass=false}){
+ const count='<span class="count-pill">剩 '+remaining+' / 2 次</span>';
+ const passButton=pass?button('pass','這次不猜',false,'secondary pass-guess'):'';
+ if(!canGuess)return '<section class="guess-panel guess-idle"><div class="guess-heading">'+count+'</div><p class="guess-hint" role="status">'+(waiting||'目前不能作答，請繼續整理線索。')+'</p>'+passButton+'</section>';
+ if(!open)return '<section class="guess-panel guess-idle"><div class="guess-heading">'+count+'</div>'+button('guess-open','我知道是哪一張了！',false,'primary guess-open')+passButton+'</section>';
+ const valid=!!selectedCode&&!wrong;
+ const cancel=button('guess-cancel','取消',false,'secondary guess-cancel');
+ const option=(a,label)=>button(a,label,false,claim===a?'selected-tool':'secondary').replace('data-a="'+a+'"','data-a="'+a+'" aria-pressed="'+(claim===a)+'"');
+ return '<section class="guess-panel guess-active"><div class="guess-heading"><b>'+(valid?'已選圖卡 '+selectedCode:'選擇答案')+'</b>'+count+cancel+'</div>'
+ +(valid?'<div class="guess-actions">'+option('reason','完整推理<span class="claim-note">已確定唯一答案</span>')+option('luck','試試運氣<span class="claim-note">仍有多種可能</span>')+button('guess',submitLabel,!claim,'primary submit-guess')+'</div>':'<p class="guess-hint" role="status">'+(wrong?'這張已猜錯，請另選一張。':'請點選左方圖卡（不是 O／X）。')+'</p>')
+ +passButton+'</section>';
 }
 export function hostMetrics({score,helpUsed,correctionUsed}){
  return '<div class="host-metrics"><span><small>剩餘分數</small><b>'+score+'</b></span><span><small>求救</small><b>'+(helpUsed?'已使用':'剩 1 次')+'</b></span><span><small>修正</small><b>'+(correctionUsed?'已使用':'剩 1 次')+'</b></span></div>';

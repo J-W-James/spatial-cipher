@@ -23,6 +23,10 @@ function finish(s,at,reason,score){
  phase(s,'done',at,null);
 }
 const earned=s=>s.guesses.find(g=>g.correct)?.points??0;
+export const HOST_TIMEOUT_GUARD_MS=600;
+export function hostInputLocked(s,now=Date.now()){
+ return !!(s&&s.role==='host'&&['answer','correct'].includes(s.phase)&&now<(s.inputLockUntil??0));
+}
 export function canGuess(s){return s.role==='detective'&&['ask','final'].includes(s.phase)&&!s.guesses.some(g=>g.correct)&&s.guesses.length<(s.phase==='final'?2:1)}
 function final(s,at){
  if(s.role==='host'){finish(s,at,candidates(s).length===1?'computer_solved':'time_limit',Math.max(0,10-s.penalties));return}
@@ -46,6 +50,9 @@ export function tick(s,now=Date.now(),rng=Math.random){
    s.penalties++;event(s,'ask_timeout',at,{q,penalty:1});publish(s,q,at,'auto');
   }else if(s.phase==='answer'||s.phase==='correct'){
    event(s,'answer_timeout',at,{q:s.pending});if(s.phase==='answer')s.penalties++;publish(s,s.pending,at,'timeout');
+   // Protect the *new* question for 600 ms from the actual timeout detection.
+   // The 12-second deadline itself is unchanged.
+   if(s.phase==='answer')s.inputLockUntil=now+HOST_TIMEOUT_GUARD_MS;
   }else if(s.phase==='final'){event(s,'guess_timeout',at);finish(s,at,'time_limit',earned(s)-s.penalties)}
   else throw Error('Unknown phase');
  }
@@ -53,7 +60,7 @@ export function tick(s,now=Date.now(),rng=Math.random){
 }
 export function move(s,action,value,now=Date.now()){
  const before=s.phase,started=s.phaseStarted;tick(s,now);
- if(s.phase==='done'||(action!=='guess'&&(before!==s.phase||started!==s.phaseStarted)))return false;
+ if(s.phase==='done'||hostInputLocked(s,now)||(action!=='guess'&&(before!==s.phase||started!==s.phaseStarted)))return false;
  if(action==='ask'&&s.role==='detective'&&s.phase==='ask'&&unasked(s).includes(value)){event(s,'ask',now,{q:value});publish(s,value,now,'computer');return true}
  if(s.role==='host'&&['answer','correct'].includes(s.phase)){
   if(action==='help'&&s.phase==='answer'&&!s.helpUsed){s.helpUsed=true;s.penalties++;event(s,'help',now,{q:s.pending});publish(s,s.pending,now,'help');return true}
